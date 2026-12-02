@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from inspect import signature
 from typing import List, Literal, Optional, Sequence, Tuple
 
@@ -88,6 +89,8 @@ class HuggingFaceKVOracle(BaseOracle):
             supports_dynamic = getattr(model, "_supports_default_dynamic_cache", None)
             if supports_dynamic and supports_dynamic():
                 self._prefill_cache_factory = DynamicCache
+                if "config" in signature(DynamicCache).parameters:
+                    self._prefill_cache_factory = partial(DynamicCache, config=model.config)
         self.tokenizer = tokenizer
         self.device = next(model.parameters()).device
         if mode not in ("exact_greedy", "logprob_retention"):

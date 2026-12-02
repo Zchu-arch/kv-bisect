@@ -24,6 +24,8 @@ The first example has four documents: a charter naming **Linz**, a temporary not
 
 ## How it works
 
+In a public [SQuAD 1.1](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen2.5-0.5B-Instruct answered “Seattle Seahawks” when asked who lost to the Broncos in the divisional round. The gold answer is “Pittsburgh Steelers.” Of four supplied passages, documents 1 and 4 together reproduced the same wrong answer in three fresh generations. Removing either changed the answer. To replay on CUDA, install the `hf` extra, download the [SQuAD 1.1 development data](https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json) (Rajpurkar et al., CC BY-SA 4.0), then run `python examples/04_squad_wrong_answer.py dev-v1.1.json`. The [example](examples/04_squad_wrong_answer.py) pins the model revision.
+
 The search tries removing passages from the right first and runs your check on each candidate. Keeping the left side unchanged can let a model server reuse a cached prompt prefix. A final deletion pass checks whether any individual passage can still be removed.
 
 ## Use your own check

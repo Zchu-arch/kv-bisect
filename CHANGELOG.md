@@ -3,7 +3,7 @@
 ## 1.0.1
 
 - Verify the full input before searching when a custom oracle has no validated baseline.
-- Fall back to full evaluation when a Hugging Face cache cannot retain the original document prefix.
+- Preserve the model's sliding-window cache configuration and fall back to full evaluation when the original document prefix is unavailable.
 - Reject missing model answers and blank substring targets. Keep request credentials scoped to the configured endpoint on redirects.
 - Protect the input case from being overwritten by the CLI report.
 - Label modeled token reuse as an estimate, and replay the recorded probes in the bilingual walkthrough.
