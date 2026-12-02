@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>kv-bisect · Prefix-Cache-Preserving git bisect for RAG & Long Prompts</title>
+  <title>kv-bisect · RAG debugging walkthrough</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -43,6 +43,7 @@
       transition: all 0.15s ease;
     }
     button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: default; }
     button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 600; }
     .panel {
       background: var(--panel);
@@ -62,7 +63,7 @@
       padding: 12px 14px;
       transition: all 0.18s ease;
     }
-    .doc-card.off { opacity: 0.36; }
+    .doc-card.off { opacity: 0.76; }
     .doc-card.prefix { background: var(--accent-bg); border-color: var(--accent); }
     .doc-card.tail { background: var(--green-bg); border-color: var(--green); }
     .doc-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
@@ -82,138 +83,244 @@
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="hero">
-      <div>
-        <h1 id="ui-title"><code>kv-bisect</code> · Prefix-Preserving Bisect for RAG &amp; Prompts</h1>
-        <p class="sub" id="ui-sub">Drop right-hand chunks first so left KV prefixes and RoPE positions stay intact for local HuggingFace DynamicCache slicing and prefix-caching inference servers.</p>
-      </div>
-      <div class="btn-row">
-        <button id="lang-en" class="active" onclick="setLang('en')">English</button>
-        <button id="lang-zh" onclick="setLang('zh')">中文</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="btn-row" style="justify-content: space-between; margin-bottom: 14px;">
-        <div class="btn-row">
-          <button id="sc-n8" class="active" onclick="setScenario('n8')">8-Passage Two-Hop RAG</button>
-          <button id="sc-n4" onclick="setScenario('n4')">4-Passage Retraction Bug</button>
-        </div>
-        <div class="btn-row">
-          <button onclick="stepDelta(-1)" id="btn-prev">Prev</button>
-          <button class="active" onclick="stepDelta(1)" id="btn-next">Next Step</button>
-        </div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-label">Active Bracket (L=Fail, H=Pass)</div>
-          <div class="kpi-val" id="val-bracket"></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Current Probe &amp; Verdict</div>
-          <div class="kpi-val" id="val-probe"></div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Cumulative Prefix Cache Reuse</div>
-          <div class="kpi-val" id="val-cache" style="color: var(--green);"></div>
-        </div>
-      </div>
-
-      <div class="docs-grid" id="docs-grid"></div>
-      <div id="step-note" style="font-size: 14px; color: var(--ink); padding-top: 4px;"></div>
-    </div>
-
-    <div class="panel">
-      <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">3-Line Python Quickstart</div>
-      <pre class="code-box"># From the repository root
-python -m pip install .
-
-from kv_bisect import bisect
-result = bisect(chunks, check_fn=lambda ctx: "Geneva" in ask_rag(ctx))
-print(result.summary())</pre>
-    </div>
-  </div>
-
+  <main class="container">
+    <header class="hero">
+      <div><h1 id="title"></h1><p class="sub" id="intro"></p></div>
+      <div class="btn-row"><button id="en" lang="en">English</button><button id="zh" lang="zh">中文</button></div>
+    </header>
+    <section class="panel">
+      <div class="btn-row"><button id="notice"></button><button id="clues"></button></div>
+      <p id="rule"></p>
+      <div class="btn-row"><button id="prev"></button><button id="next"></button></div>
+      <div aria-live="polite"><h2 id="probe"></h2><p id="note"></p></div>
+      <div class="docs-grid" id="docs"></div>
+      <p id="tokens" class="sub"></p>
+    </section>
+    <section class="panel"><h2 id="try"></h2>
+      <pre class="code-box">python -m pip install .
+kv-bisect demo</pre>
+    </section>
+  </main>
   <script>
-    const DATA = {
-      n8: {
-        docs_en: ["Doc 1: Clue A (Aurora)", "Doc 2: Filler", "Doc 3: Filler", "Doc 4: Filler", "Doc 5: Filler", "Doc 6: Filler", "Doc 7: Clue B (Zurich)", "Doc 8: Filler"],
-        docs_zh: ["文档 1：线索 A (Aurora)", "文档 2：无关背景", "文档 3：无关背景", "文档 4：无关背景", "文档 5：无关背景", "文档 6：无关背景", "文档 7：线索 B (Zurich)", "文档 8：无关尾巴"],
-        steps: [
-          { lh: "L=0 .. H=8 -> mid=4", probe_en: "Test (1..4) -> FAIL", probe_zh: "测 (1..4) -> 不成立 (L=4)", cache: "512 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","off","off","off","off"], note_en: "Step 1: Slice KV0[0:4] at zero chunk prefill cost. Missing Doc 7, so push L=4.", note_zh: "第 1 步：直接切前 4 篇 KV0 缓存（0 重算）。缺第 7 篇下半句，左界推到 L=4。" },
-          { lh: "L=4 .. H=8 -> mid=6", probe_en: "Test (1..6) -> FAIL", probe_zh: "测 (1..6) -> 不成立 (L=6)", cache: "1,280 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","prefix","prefix","off","off"], note_en: "Step 2: Midpoint (4+8)/2 = 6. Still missing Doc 7 -> push L=6.", note_zh: "第 2 步：取 4 与 8 中点测 1..6（0 重算），仍不成立，左界推到 L=6。" },
-          { lh: "L=6 .. H=8 -> mid=7", probe_en: "Test (1..7) -> PASS! Drop 8", probe_zh: "测 (1..7) -> 成立！甩掉 8 锁死 7", cache: "2,176 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","prefix","prefix","tail","off"], note_en: "Step 3: (1..7) passes! Doc 8 is permanently eliminated, and L=6/H=7 locks Doc 7 into tail K=(7).", note_zh: "第 3 步：1..7 成立！8 号永久淘汰出局，同时 6 灭 7 亮当场抓获 7 号进篮子 K=(7)！" },
-          { lh: "Check K=(7) alone", probe_en: "Test (7) -> FAIL", probe_zh: "独验 (7) -> 不成立", cache: "2,176 reused / 128 new", modes: ["off","off","off","off","off","off","tail","off"], note_en: "Step 4: Doc 7 alone lacks Clue A. Now bisect 1..6 with tail K=(7) attached.", note_zh: "第 4 步：单独验证 (7) 缺上半句，于是带着 (7) 回 1..6 二分找搭档。" },
-          { lh: "Pinch 1..6 + (7) -> [1, 7]", probe_en: "Test (1, 7) -> PASS!", probe_zh: "测 (1, 7) -> 成立！终解 [1, 7]", cache: "2,816 reused / 384 new", modes: ["tail","off","off","off","off","off","tail","off"], note_en: "Step 5: Prefix (1) slices KV0[0:1] + tail (7) passes! Docs 2..6 eliminated -> certified minimal set [Doc 1, Doc 7].", note_zh: "第 5 步：前缀 (1) 切缓存拼上 (7) 成立，中间 2..6 全淘汰，锁死极小真解 [文档 1, 文档 7]！" }
-        ]
+    const traces = {
+  "notice": {
+    "probes": [
+      {
+        "docs": [],
+        "passes": false,
+        "prefix": 0,
+        "reused": 0,
+        "new": 0
       },
-      n4: {
-        docs_en: ["Doc 1: Charter (Linz)", "Doc 2: Notice (Graz)", "Doc 3: Lunch Menu", "Doc 4: Retraction"],
-        docs_zh: ["文档 1：章程 (Linz)", "文档 2：造谣 (Graz)", "文档 3：食堂菜单", "文档 4：撤回声明"],
-        steps: [
-          { lh: "L=0 .. H=4 -> mid=2", probe_en: "Test (1, 2) -> FAIL (Graz)", probe_zh: "测 (1, 2) -> 被带偏答 Graz", cache: "256 reused / 0 new", modes: ["prefix","prefix","off","off"], note_en: "Doc 2 spoils Doc 1 when Doc 4 is absent -> push L=2.", note_zh: "2 号造谣且无 4 号辟谣，不成立，L 推到 2。" },
-          { lh: "L=2 .. H=4 -> mid=3", probe_en: "Test (1, 2, 3) -> FAIL", probe_zh: "测 (1, 2, 3) -> 锁死 4 号", cache: "640 reused / 0 new", modes: ["prefix","prefix","prefix","tail"], note_en: "L=3 fail vs H=4 pass locks Doc 4 into K=(4) at zero chunk prefill cost!", note_zh: "3 灭 4 亮抓获 4 号进篮子 K=(4)，至今重算仍为 0！" },
-          { lh: "L=0 .. H=3 + (4) -> mid=1", probe_en: "Test (1, 4) -> PASS!", probe_zh: "测 (1, 4) -> 跳过 2,3 抓获 1", cache: "768 reused / 256 new", modes: ["prefix","off","off","tail"], note_en: "Prefix (1) + tail (4) skips spoiling Doc 2 and passes -> candidate K=(1, 4).", note_zh: "前缀 (1) 拼 (4) 跳过造谣的 2 号直接成立，篮子 K=(1, 4)。" },
-          { lh: "Polish K=(1, 4)", probe_en: "Test (1) -> PASS! Drop 4", probe_zh: "单测 (1) -> 踢掉保镖 4！", cache: "896 reused / 256 new", modes: ["tail","off","off","off"], note_en: "With Doc 2 gone, Doc 4 is redundant! Right-to-left polishing drops Doc 4 -> certified minimal set [Doc 1].", note_zh: "造谣的 2 号已不在，试删保镖 4 号照样成立，最终认证唯一真解 [文档 1]！" }
-        ]
+      {
+        "docs": [
+          1,
+          2
+        ],
+        "passes": false,
+        "prefix": 2,
+        "reused": 256,
+        "new": 0
+      },
+      {
+        "docs": [
+          1,
+          2,
+          3
+        ],
+        "passes": false,
+        "prefix": 3,
+        "reused": 384,
+        "new": 0
+      },
+      {
+        "docs": [
+          4
+        ],
+        "passes": false,
+        "prefix": 0,
+        "reused": 0,
+        "new": 128
+      },
+      {
+        "docs": [
+          1,
+          4
+        ],
+        "passes": true,
+        "prefix": 1,
+        "reused": 128,
+        "new": 128
+      },
+      {
+        "docs": [
+          1
+        ],
+        "passes": true,
+        "prefix": 1,
+        "reused": 128,
+        "new": 0
+      }
+    ],
+    "result": [
+      1
+    ]
+  },
+  "clues": {
+    "probes": [
+      {
+        "docs": [],
+        "passes": false,
+        "prefix": 0,
+        "reused": 0,
+        "new": 0
+      },
+      {
+        "docs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "passes": false,
+        "prefix": 4,
+        "reused": 512,
+        "new": 0
+      },
+      {
+        "docs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "passes": false,
+        "prefix": 6,
+        "reused": 768,
+        "new": 0
+      },
+      {
+        "docs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "passes": true,
+        "prefix": 7,
+        "reused": 896,
+        "new": 0
+      },
+      {
+        "docs": [
+          7
+        ],
+        "passes": false,
+        "prefix": 0,
+        "reused": 0,
+        "new": 128
+      },
+      {
+        "docs": [
+          1,
+          2,
+          3,
+          7
+        ],
+        "passes": true,
+        "prefix": 3,
+        "reused": 384,
+        "new": 128
+      },
+      {
+        "docs": [
+          1,
+          7
+        ],
+        "passes": true,
+        "prefix": 1,
+        "reused": 128,
+        "new": 128
+      },
+      {
+        "docs": [
+          1
+        ],
+        "passes": false,
+        "prefix": 1,
+        "reused": 128,
+        "new": 0
+      }
+    ],
+    "result": [
+      1,
+      7
+    ]
+  }
+};
+    const copy = {
+      en: {
+        title: 'kv-bisect · Which passages reproduce the answer?',
+        intro: 'Replay every recorded probe from two deterministic examples in version 1.0.0. Both full inputs satisfy their checks.',
+        notice: 'Charter and retraction', clues: 'Two required clues', prev: 'Previous', next: 'Next', try: 'Try the CLI from the repository root',
+        rule: {notice: 'The check reproduces “Linz” when the charter is present and the temporary notice is either absent or retracted.',
+               clues: 'The check passes when both the Aurora clue and the Zurich clue are present.'},
+        names: {notice: ['Charter naming Linz', 'Temporary notice naming Graz', 'Lunch menu', 'Retraction of the notice'],
+                clues: ['Aurora clue', 'Background', 'Background', 'Background', 'Background', 'Background', 'Zurich clue', 'Background']},
+        doc: 'Document', off: 'Omitted this probe', prefix: 'Selected prefix', tail: 'Selected',
+        probe: 'Probe', yes: 'Behavior reproduced', no: 'Behavior absent', tested: 'Tested', empty: 'Empty context',
+        result: 'Search result', minimal: 'Removing any one of these passages makes the check fail.',
+        tokens: (a,b) => `Prefix-cache estimate for this probe, assuming 128 tokens per passage and a warm full prefix. Reusable: ${a}. New prefill: ${b}.`
+      },
+      zh: {
+        title: 'kv-bisect · 哪些文档能复现这个答案？',
+        intro: '回放 1.0.0 在两个确定性示例中记录的每一次检查。两个示例的完整输入都能复现目标行为。',
+        notice: '章程与撤回通知', clues: '两条必要线索', prev: '上一步', next: '下一步', try: '在仓库根目录试跑命令行演示',
+        rule: {notice: '目标是复现答案“Linz”。需要保留章程，同时满足以下条件之一：临时通知未出现，或通知已被撤回。',
+               clues: '目标是同时保留 Aurora 和 Zurich 两条线索。'},
+        names: {notice: ['指定 Linz 的章程', '指定 Graz 的临时通知', '午餐菜单', '撤回临时通知的声明'],
+                clues: ['Aurora 线索', '背景材料', '背景材料', '背景材料', '背景材料', '背景材料', 'Zurich 线索', '背景材料']},
+        doc: '文档', off: '本轮未选', prefix: '已选前缀', tail: '本轮已选',
+        probe: '检查', yes: '复现成功', no: '未复现', tested: '本轮输入', empty: '空上下文',
+        result: '搜索结果', minimal: '单独移除其中任意一篇，目标行为都会消失。',
+        tokens: (a,b) => `本轮前缀缓存估算，假设每篇 128 个 token，完整前缀已缓存。可复用 ${a} 个，需重新预填充 ${b} 个。`
       }
     };
-
-    let lang = 'en';
-    let scKey = 'n8';
-    let idx = 0;
-
-    function setLang(l) {
-      lang = l;
-      document.getElementById('lang-en').classList.toggle('active', l === 'en');
-      document.getElementById('lang-zh').classList.toggle('active', l === 'zh');
-      document.getElementById('ui-title').innerHTML = l === 'en'
-        ? '<code>kv-bisect</code> · Prefix-Preserving Bisect for RAG &amp; Prompts'
-        : '<code>kv-bisect</code> · 保前缀缓存的 RAG / 长提示词二分排障工具';
-      document.getElementById('ui-sub').textContent = l === 'en'
-        ? 'Drop right-hand chunks first so left KV prefixes and RoPE positions stay intact for local HuggingFace DynamicCache slicing and prefix-caching inference servers.'
-        : '优先从右侧折半消元，让左侧 KV 前缀与 RoPE 位置保持原位不动，直接支持本地 HuggingFace 零拷贝 KV 切片并满足前缀缓存服务端的前缀复用条件。';
-      render();
-    }
-
-    function setScenario(s) {
-      scKey = s;
-      idx = 0;
-      document.getElementById('sc-n8').classList.toggle('active', s === 'n8');
-      document.getElementById('sc-n4').classList.toggle('active', s === 'n4');
-      render();
-    }
-
-    function stepDelta(d) {
-      const arr = DATA[scKey].steps;
-      idx = Math.max(0, Math.min(arr.length - 1, idx + d));
-      render();
-    }
-
+    const el = id => document.getElementById(id);
+    let lang = 'en', scenario = 'notice', step = 0;
     function render() {
-      const sc = DATA[scKey];
-      const st = sc.steps[idx];
-      document.getElementById('val-bracket').textContent = st.lh;
-      document.getElementById('val-probe').textContent = lang === 'en' ? st.probe_en : st.probe_zh;
-      document.getElementById('val-cache').textContent = st.cache;
-      document.getElementById('step-note').textContent = `[${idx + 1}/${sc.steps.length}] ` + (lang === 'en' ? st.note_en : st.note_zh);
-      const docs = lang === 'en' ? sc.docs_en : sc.docs_zh;
-      const labels = {
-        prefix: lang === 'en' ? 'KV0 Slice' : 'KV0 切片复用',
-        tail: lang === 'en' ? 'Locked K' : '必留篮 K',
-        off: lang === 'en' ? 'Dropped' : '已砍掉'
-      };
-      document.getElementById('docs-grid').innerHTML = docs.map((txt, i) => {
-        const m = st.modes[i];
-        const parts = txt.split(/[:：]/);
-        return `<div class="doc-card ${m}">
-          <div class="doc-head"><span>${parts[0]}</span><span class="badge">${labels[m]}</span></div>
-          <div class="doc-body">${parts.slice(1).join(':').trim()}</div>
-        </div>`;
+      const t = copy[lang], trace = traces[scenario], p = trace.probes[step];
+      document.documentElement.lang = lang;
+      for (const id of ['title','intro','notice','clues','prev','next','try']) el(id).textContent = t[id];
+      for (const id of ['en','zh','notice','clues']) {
+        const active = id === lang || id === scenario;
+        el(id).classList.toggle('active', active);
+        el(id).setAttribute('aria-pressed', String(active));
+      }
+      el('rule').textContent = t.rule[scenario];
+      el('prev').disabled = step === 0;
+      el('next').disabled = step === trace.probes.length - 1;
+      el('probe').textContent = `${t.probe} ${step+1}/${trace.probes.length} · ${p.passes ? t.yes : t.no}`;
+      const tested = p.docs.length ? '[' + p.docs.join(', ') + ']' : t.empty;
+      el('note').textContent = t.tested + ' · ' + tested;
+      if (el('next').disabled) {
+        el('note').textContent += '  |  ' + t.result + ' · [' + trace.result.join(', ') + ']  ' + t.minimal;
+      }
+      el('docs').innerHTML = t.names[scenario].map((name, i) => {
+        const mode = !p.docs.includes(i+1) ? 'off' : i < p.prefix ? 'prefix' : 'tail';
+        return `<div class="doc-card ${mode}"><div class="doc-head"><span>${t.doc} ${i+1}</span><span class="badge">${t[mode]}</span></div><div>${name}</div></div>`;
       }).join('');
+      el('tokens').textContent = t.tokens(p.reused, p.new);
     }
+    for (const id of ['en','zh']) el(id).onclick = () => { lang = id; render(); };
+    for (const id of ['notice','clues']) el(id).onclick = () => { scenario = id; step = 0; render(); };
+    el('prev').onclick = () => { if (step > 0) step--; render(); };
+    el('next').onclick = () => { if (step + 1 < traces[scenario].probes.length) step++; render(); };
     render();
   </script>
 </body>

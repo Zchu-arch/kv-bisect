@@ -131,8 +131,8 @@ class BisectResult:
             f"[{self.method}]{seal_tag} {headline}",
             f"  Calls: {call_detail} (+{self.memo_hits} memo hits) | Time: {self.wall_time_ms:.1f} ms",
             (
-                f"  KV prefix reuse: {self.reused_prefix_tokens:,} reused vs. "
-                f"{self.newly_prefilled_tokens:,} newly prefilled ({self.prefix_reuse_ratio * 100:.1f}% saved)"
+                f"  Estimated passage tokens: {self.reused_prefix_tokens:,} reusable, "
+                f"{self.newly_prefilled_tokens:,} requiring prefill"
             ),
         ]
         if self.server_prompt_tokens > 0:

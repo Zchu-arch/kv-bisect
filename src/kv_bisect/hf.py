@@ -33,6 +33,21 @@ def _slice_dynamic_cache(full_cache, length: int):
     return sliced
 
 
+def _has_full_document_tape(cache, token_count: int) -> bool:
+    """A rolling or truncated layer cannot supply arbitrary original prefixes."""
+    layers = getattr(cache, "layers", None)
+    if layers is not None:
+        return bool(layers) and all(
+            not getattr(layer, "is_sliding", False)
+            and getattr(layer, "keys", None) is not None
+            and layer.keys.shape[-2] == token_count
+            for layer in layers
+        )
+    return cache is not None and len(cache) > 0 and all(
+        cache[i][0].shape[-2] == token_count for i in range(len(cache))
+    )
+
+
 class HuggingFaceKVOracle(BaseOracle):
     """Zero-copy prefix-sliced CausalLM oracle using single-pass teacher-forced verification.
 
@@ -110,7 +125,9 @@ class HuggingFaceKVOracle(BaseOracle):
             if full_ctx_ids:
                 ctx_tensor = torch.tensor([full_ctx_ids], dtype=torch.long, device=self.device)
                 out_kv0 = self._prefill(ctx_tensor)
-                self._kv0 = _output_cache(out_kv0)
+                cache = _output_cache(out_kv0)
+                self._kv0 = cache if _has_full_document_tape(cache, len(full_ctx_ids)) else None
+                del cache, out_kv0
             else:
                 self._kv0 = None
 

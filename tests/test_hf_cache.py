@@ -21,6 +21,27 @@ class TinyTokenizer:
 
 @unittest.skipUnless(find_spec("torch") and find_spec("transformers"), "requires the hf extra")
 class TestModelCache(unittest.TestCase):
+    def test_sliding_cache_falls_back_to_full_evaluation(self):
+        import torch
+        from transformers import Qwen2Config, Qwen2ForCausalLM
+        from transformers import cache_utils
+
+        if not hasattr(cache_utils, "DynamicSlidingWindowLayer"):
+            self.skipTest("this Transformers version has no rolling DynamicCache layer")
+        config = Qwen2Config(
+            vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+            num_attention_heads=4, num_key_value_heads=2, bos_token_id=1, eos_token_id=2,
+            use_sliding_window=True, sliding_window=5, layer_types=["sliding_attention"] * 2,
+        )
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(17)
+            model = Qwen2ForCausalLM(config).eval()
+        with HuggingFaceKVOracle(model, TinyTokenizer(), ["A", "B", "C"], "Q?", max_new_tokens=3) as oracle:
+            for indices in ((0,), (0, 2)):
+                self.assertEqual(oracle._effective_prefix_len(indices), 0)
+                self.assertEqual(oracle._teacher_forced_pass(indices, use_cache_slice=True),
+                                 oracle._teacher_forced_pass(indices, use_cache_slice=False))
+
     def test_prefix_slice_matches_full_forward(self):
         import torch
         from transformers import Qwen2Config, Qwen2ForCausalLM

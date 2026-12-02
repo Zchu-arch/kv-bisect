@@ -37,7 +37,7 @@ def _print_step(step: ProbeStep) -> None:
 
 def _cmd_demo() -> int:
     print("=" * 78)
-    print("kv-bisect Live Demo: Prefix-Cache-Preserving `git bisect` for RAG & Prompts")
+    print("kv-bisect demo: reduce a reproducible RAG case")
     print("=" * 78)
 
     docs_vesper = [
@@ -57,7 +57,7 @@ def _cmd_demo() -> int:
     print("\n[1] Non-Monotone Retraction Bug (4 passages, 128 tokens each)")
     print("    Doc 1 = Charter (Linz) | Doc 2 = Spoiling Memo (Graz) | Doc 3 = Menu | Doc 4 = Retraction")
     loo_res = full_loo(FunctionOracle(docs_vesper, vesper_check, chunk_tokens=[128] * 4))
-    print(f"  * Naive Leave-One-Out -> {list(loo_res.one_based_docs)} (WRONG: kept redundant retraction Doc 4!)")
+    print(f"  * Single-pass leave-one-out -> {list(loo_res.one_based_docs)} (retains the redundant retraction)")
     res_vesper = bisect(
         docs_vesper,
         vesper_check,
@@ -76,6 +76,7 @@ def _cmd_demo() -> int:
         return ("Project Aurora" in ctx) and ("Zurich Quantum Lab" in ctx)
 
     print(f"\n[2] 64-Passage 2-Hop RAG Bisection (True minimal witness: [Doc 3, Doc 47], 128 tok/doc)")
+    print("  Token counts are estimates with a warm prefix and 128 tokens per passage.")
     print(f"  {'Method':<24} | {'Minimal Docs':<14} | {'Calls':>5} | {'New Tok':>9} | {'Reused Tok':>10}")
     print("  " + "-" * 72)
     for name, fn in [
@@ -98,7 +99,10 @@ def _cmd_demo() -> int:
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
-    raw = json.loads(Path(args.input).read_text(encoding="utf-8-sig"))
+    input_path = Path(args.input)
+    if args.json_out and Path(args.json_out).exists() and input_path.samefile(args.json_out):
+        raise ValueError("Choose a --json-out path different from the input case.")
+    raw = json.loads(input_path.read_text(encoding="utf-8-sig"))
     chunks = raw.get("chunks") if isinstance(raw, dict) else raw
     if not isinstance(chunks, list) or not all(isinstance(c, str) for c in chunks):
         raise ValueError("Expected a JSON array of strings or an object with a 'chunks' array of strings.")
@@ -214,7 +218,7 @@ def main(argv: List[str] | None = None) -> int:
     if args.command == "run":
         try:
             return _cmd_run(args)
-        except (ValueError, FileNotFoundError) as exc:
+        except (ValueError, OSError) as exc:
             parser.error(str(exc))
     parser.print_help()
     return 0

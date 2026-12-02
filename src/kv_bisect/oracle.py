@@ -476,6 +476,8 @@ class OpenAICompatibleOracle(BaseOracle):
         self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "EMPTY")
         self.system_prompt = str(system_prompt)
+        if expected_substring is not None and not expected_substring.strip():
+            raise ValueError("expected_substring must contain a non-whitespace character.")
         self.expected_substring = expected_substring
         self.validator = validator
         self.max_tokens = int(max_tokens)
@@ -533,7 +535,7 @@ class OpenAICompatibleOracle(BaseOracle):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.api_key}",
-            "User-Agent": "kv-bisect/1.0.0",
+            "User-Agent": "kv-bisect/1.0.1",
             **self.extra_headers,
         }
 
@@ -542,18 +544,28 @@ class OpenAICompatibleOracle(BaseOracle):
             req = urllib.request.Request(
                 f"{self.base_url}/chat/completions",
                 data=payload,
-                headers=headers,
                 method="POST",
             )
+            for name, value in headers.items():
+                req.add_unredirected_header(name, value)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
                     body: Dict[str, Any] = json.loads(resp.read().decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("The endpoint returned an invalid chat completion.")
+                choices = body.get("choices")
+                if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                    raise ValueError("The endpoint returned no text answer for the requested check.")
+                message = choices[0].get("message")
+                content = message.get("content") if isinstance(message, dict) else None
+                if not isinstance(content, str) or not content.strip():
+                    raise ValueError("The endpoint returned no text answer for the requested check.")
                 usage = body.get("usage") or {}
-                self.stats.server_prompt_tokens += int(usage.get("prompt_tokens", 0))
+                self.stats.server_prompt_tokens += int(usage.get("prompt_tokens") or 0)
                 details = usage.get("prompt_tokens_details") or {}
                 cached = usage.get("prompt_cache_hit_tokens", details.get("cached_tokens", 0))
                 self.stats.server_cached_tokens += int(cached or 0)
-                return str(body["choices"][0]["message"]["content"]).strip()
+                return content.strip()
             except urllib.error.HTTPError as exc:
                 last_err = exc
                 if exc.code not in self.RETRYABLE_STATUS or attempt >= self.max_retries:

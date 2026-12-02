@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Verify the full input before searching when a custom oracle has no validated baseline.
+- Fall back to full evaluation when a Hugging Face cache cannot retain the original document prefix.
+- Reject missing model answers and blank substring targets. Keep request credentials scoped to the configured endpoint on redirects.
+- Protect the input case from being overwritten by the CLI report.
+- Label modeled token reuse as an estimate, and replay the recorded probes in the bilingual walkthrough.
+
 ## 1.0.0
 
 First stable release. The Python package, CLI and JSON output support ordered context reduction, alternative witnesses, per-search API usage and optional independent verification.

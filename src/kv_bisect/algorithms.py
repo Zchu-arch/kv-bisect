@@ -223,6 +223,12 @@ def seal_standalone(
     return current, seal_deletions, seal_repaired
 
 
+def _require_full_pass(oracle: BaseOracle) -> None:
+    # Built-in backends normally verify this when they are constructed.
+    if oracle._full_ref_score is None and not oracle.certify(oracle._full_seq):
+        raise ValueError("The full context does not reproduce the target behavior.")
+
+
 def run_kv_bisect_on_subsequence(
     oracle: BaseOracle,
     active: Sequence[int],
@@ -234,6 +240,8 @@ def run_kv_bisect_on_subsequence(
         raise ValueError(f"Unsupported mode={mode!r}. Choose from 'bisection', 'fwd_exp', 'dnc', 'galloping'.")
 
     active_tup = tuple(dict.fromkeys(int(i) for i in active))
+    if active_tup == oracle._full_seq:
+        _require_full_pass(oracle)
     if not active_tup:
         if standalone_seal:
             sealed = seal_standalone(oracle, [], active_tup, mode=mode)
@@ -326,21 +334,6 @@ def bisect(
         if on_step is not None:
             oracle.on_step = on_step
         oracle.reset_stats()
-
-    if oracle.num_chunks == 0 and not find_all:
-        if standalone_seal:
-            if not oracle.verify_standalone(()):
-                raise ValueError("Empty context (`num_chunks == 0`) failed standalone verification.")
-        else:
-            if not oracle.certify(()):
-                raise ValueError("Empty context (`num_chunks == 0`) failed verification.")
-        return _build_result(
-            oracle,
-            f"kv-bisect ({mode})",
-            (),
-            empty_sufficient=True,
-            standalone_seal=standalone_seal,
-        )
 
     if find_all:
         return enumerate_witnesses(
@@ -486,6 +479,7 @@ def enumerate_witnesses(
 
 
 def _stage0_empty_gate(oracle: BaseOracle, standalone_seal: bool) -> bool:
+    _require_full_pass(oracle)
     if oracle.num_chunks == 0:
         ok = bool(oracle.verify_standalone(())) if standalone_seal else bool(oracle.certify(()))
         if not ok:
@@ -546,7 +540,7 @@ def full_loo(oracle: BaseOracle) -> BisectResult:
 
 
 def iterative_loo(oracle: BaseOracle, *, standalone_seal: bool = False) -> BisectResult:
-    """Right-to-left iterative single-chunk deletion to fixed point (`O(N)` calls)."""
+    """Right-to-left iterative single-chunk deletion until no further deletion passes."""
     oracle.reset_stats()
     n = oracle.num_chunks
     if _stage0_empty_gate(oracle, standalone_seal=standalone_seal):
