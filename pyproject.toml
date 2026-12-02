@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kv-bisect"
-version = "1.0.0"
-description = "Prefix-cache-preserving git bisect for RAG passages, agent tool logs, and long LLM prompts."
+version = "1.0.1"
+description = "Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -34,6 +34,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Zchu-arch/kv-bisect"
+Issues = "https://github.com/Zchu-arch/kv-bisect/issues"
 
 [project.optional-dependencies]
 hf = [

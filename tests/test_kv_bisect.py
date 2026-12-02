@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from kv_bisect import (
     FunctionOracle,
@@ -28,6 +30,36 @@ from kv_bisect import (
 
 
 class TestKVBisect(unittest.TestCase):
+    def test_search_requires_a_reproducing_full_case(self):
+        oracle = FunctionOracle(["a"], lambda _: False, require_full_pass=False)
+        for search in (bisect, lambda o: bisect(o, find_all=True), ddmin, iterative_loo):
+            with self.subTest(search=search), self.assertRaisesRegex(ValueError, "full context"):
+                search(oracle)
+        with self.assertRaisesRegex(ValueError, "Unsupported mode"):
+            bisect([], lambda _: True, mode="unknown")
+
+    def test_model_requires_a_text_answer(self):
+        for body in ({"choices": []}, {"choices": [{"message": {"content": None}}]},
+                     {"choices": [{"message": {"content": "   "}}]}):
+            with self.subTest(body=body), patch(
+                "urllib.request.urlopen", return_value=BytesIO(json.dumps(body).encode())
+            ), self.assertRaisesRegex(ValueError, "no text answer"):
+                OpenAICompatibleOracle(["passage"], "question", api_key="test")
+        with self.assertRaisesRegex(ValueError, "expected_substring"):
+            OpenAICompatibleOracle(["passage"], "question", expected_substring="   ")
+
+    def test_report_cannot_replace_its_input(self):
+        with tempfile.TemporaryDirectory() as td:
+            case = Path(td) / "case.json"
+            case.write_bytes(b'["fact"]')
+            proc = subprocess.run(
+                [sys.executable, "-m", "kv_bisect", "run", str(case),
+                 "--contains", "fact", "--json-out", str(case)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(case.read_bytes(), b'["fact"]')
+
     def test_invalid_passages_and_witness_budget(self):
         for chunks in ("one passage", ["a", 3]):
             with self.assertRaises(ValueError):

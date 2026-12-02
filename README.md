@@ -1,14 +1,14 @@
 # kv-bisect
 
-Shrink a failing RAG prompt to an ordered set of passages that still reproduces the failure. Give `kv-bisect` the original passages and a repeatable pass/fail check. It returns the text and original document numbers, so you can turn the result into a regression test.
-
-The search tries removing material from the right first. On a model server that caches prompt prefixes, this lets later probes reuse the beginning of an earlier request.
+Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure. Give `kv-bisect` the original passages and a repeatable pass/fail check. It returns the text and original document numbers so you can turn the result into a regression test.
 
 ## Try it locally
 
-From the cloned or extracted repository, using Python 3.10 or newer, run:
+With Git and Python 3.10 or newer, run:
 
 ```sh
+git clone https://github.com/Zchu-arch/kv-bisect.git
+cd kv-bisect
 python -m pip install .
 kv-bisect demo
 ```
@@ -21,6 +21,12 @@ The first example has four documents: a charter naming **Linz**, a temporary not
 | --- | --- |
 | Delete each document once from the full prompt | 1 and 4 |
 | `kv-bisect` | 1 |
+
+## How it works
+
+In a public [SQuAD 1.1](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen2.5-0.5B-Instruct answered “Seattle Seahawks” when asked who lost to the Broncos in the divisional round. The gold answer is “Pittsburgh Steelers.” Of four supplied passages, documents 1 and 4 together reproduced the same wrong answer in three fresh generations. Removing either changed the answer. To replay on CUDA, install the `hf` extra, download the [SQuAD 1.1 development data](https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json) (Rajpurkar et al., CC BY-SA 4.0), then run `python examples/04_squad_wrong_answer.py dev-v1.1.json`. The [example](examples/04_squad_wrong_answer.py) pins the model revision.
+
+The search tries removing passages from the right first and runs your check on each candidate. Keeping the left side unchanged can let a model server reuse a cached prompt prefix. A final deletion pass checks whether any individual passage can still be removed.
 
 ## Use your own check
 
@@ -87,7 +93,7 @@ kv-bisect run case.json --model YOUR_SERVED_MODEL --base-url http://localhost:80
 
 With `--model`, the check looks for the substring in the **model's answer**. The client sends the selected passages and question to the configured endpoint. Set `OPENAI_API_KEY` to the credential intended for that endpoint. With `--standalone-seal`, the default API client issues additional verification requests. The Python result exposes the verification mode and call count as `standalone_mode` and `standalone_calls`.
 
-For a local Hugging Face causal language model, run `python -m pip install ".[hf]"` from the repository root and see the [local model example](examples/03_huggingface_local_kv.py). It scores candidate contexts with a sliced KV cache and can verify the result with full forward passes.
+For a local Hugging Face causal language model, run `python -m pip install ".[hf]"` from the repository root and see the [local model example](examples/03_huggingface_local_kv.py). It scores candidate contexts using a sliced KV cache when all layers retain the original prefix. For rolling or truncated caches it evaluates the full candidate. The offline compatibility tests use Qwen2 on CPU.
 
 ## Read the cache numbers
 
