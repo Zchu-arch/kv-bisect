@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kv-bisect"
+version = "1.0.0"
+description = "Prefix-cache-preserving git bisect for RAG passages, agent tool logs, and long LLM prompts."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+keywords = [
+    "llm",
+    "rag",
+    "kv-cache",
+    "prefix-caching",
+    "prompt-debugging",
+    "context-attribution",
+    "delta-debugging",
+    "vllm",
+    "sglang",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+hf = [
+    "torch>=2.1.0",
+    "transformers>=4.44.0",
+    "accelerate>=0.33.0",
+]
+surrogates = [
+    "numpy>=1.26.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+kv-bisect = "kv_bisect.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kv_bisect = ["py.typed"]

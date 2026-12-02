@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kv-bisect · Prefix-Cache-Preserving git bisect for RAG & Long Prompts</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --line: #334155;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px 60px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--muted); font-size: 15px; max-width: 680px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 600; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .kpi { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .docs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin: 16px 0; }
+    .doc-card {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: all 0.18s ease;
+    }
+    .doc-card.off { opacity: 0.36; }
+    .doc-card.prefix { background: var(--accent-bg); border-color: var(--accent); }
+    .doc-card.tail { background: var(--green-bg); border-color: var(--green); }
+    .doc-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .doc-body { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    .code-box {
+      background: #020617;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      color: #e2e8f0;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div>
+        <h1 id="ui-title"><code>kv-bisect</code> · Prefix-Preserving Bisect for RAG &amp; Prompts</h1>
+        <p class="sub" id="ui-sub">Drop right-hand chunks first so left KV prefixes and RoPE positions stay intact for local HuggingFace DynamicCache slicing and prefix-caching inference servers.</p>
+      </div>
+      <div class="btn-row">
+        <button id="lang-en" class="active" onclick="setLang('en')">English</button>
+        <button id="lang-zh" onclick="setLang('zh')">中文</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="btn-row" style="justify-content: space-between; margin-bottom: 14px;">
+        <div class="btn-row">
+          <button id="sc-n8" class="active" onclick="setScenario('n8')">8-Passage Two-Hop RAG</button>
+          <button id="sc-n4" onclick="setScenario('n4')">4-Passage Retraction Bug</button>
+        </div>
+        <div class="btn-row">
+          <button onclick="stepDelta(-1)" id="btn-prev">Prev</button>
+          <button class="active" onclick="stepDelta(1)" id="btn-next">Next Step</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Active Bracket (L=Fail, H=Pass)</div>
+          <div class="kpi-val" id="val-bracket"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Current Probe &amp; Verdict</div>
+          <div class="kpi-val" id="val-probe"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cumulative Prefix Cache Reuse</div>
+          <div class="kpi-val" id="val-cache" style="color: var(--green);"></div>
+        </div>
+      </div>
+
+      <div class="docs-grid" id="docs-grid"></div>
+      <div id="step-note" style="font-size: 14px; color: var(--ink); padding-top: 4px;"></div>
+    </div>
+
+    <div class="panel">
+      <div style="font-size: 14px; font-weight: 600; margin-bottom: 8px;">3-Line Python Quickstart</div>
+      <pre class="code-box"># From the repository root
+python -m pip install .
+
+from kv_bisect import bisect
+result = bisect(chunks, check_fn=lambda ctx: "Geneva" in ask_rag(ctx))
+print(result.summary())</pre>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      n8: {
+        docs_en: ["Doc 1: Clue A (Aurora)", "Doc 2: Filler", "Doc 3: Filler", "Doc 4: Filler", "Doc 5: Filler", "Doc 6: Filler", "Doc 7: Clue B (Zurich)", "Doc 8: Filler"],
+        docs_zh: ["文档 1：线索 A (Aurora)", "文档 2：无关背景", "文档 3：无关背景", "文档 4：无关背景", "文档 5：无关背景", "文档 6：无关背景", "文档 7：线索 B (Zurich)", "文档 8：无关尾巴"],
+        steps: [
+          { lh: "L=0 .. H=8 -> mid=4", probe_en: "Test (1..4) -> FAIL", probe_zh: "测 (1..4) -> 不成立 (L=4)", cache: "512 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","off","off","off","off"], note_en: "Step 1: Slice KV0[0:4] at zero chunk prefill cost. Missing Doc 7, so push L=4.", note_zh: "第 1 步：直接切前 4 篇 KV0 缓存（0 重算）。缺第 7 篇下半句，左界推到 L=4。" },
+          { lh: "L=4 .. H=8 -> mid=6", probe_en: "Test (1..6) -> FAIL", probe_zh: "测 (1..6) -> 不成立 (L=6)", cache: "1,280 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","prefix","prefix","off","off"], note_en: "Step 2: Midpoint (4+8)/2 = 6. Still missing Doc 7 -> push L=6.", note_zh: "第 2 步：取 4 与 8 中点测 1..6（0 重算），仍不成立，左界推到 L=6。" },
+          { lh: "L=6 .. H=8 -> mid=7", probe_en: "Test (1..7) -> PASS! Drop 8", probe_zh: "测 (1..7) -> 成立！甩掉 8 锁死 7", cache: "2,176 reused / 0 new", modes: ["prefix","prefix","prefix","prefix","prefix","prefix","tail","off"], note_en: "Step 3: (1..7) passes! Doc 8 is permanently eliminated, and L=6/H=7 locks Doc 7 into tail K=(7).", note_zh: "第 3 步：1..7 成立！8 号永久淘汰出局，同时 6 灭 7 亮当场抓获 7 号进篮子 K=(7)！" },
+          { lh: "Check K=(7) alone", probe_en: "Test (7) -> FAIL", probe_zh: "独验 (7) -> 不成立", cache: "2,176 reused / 128 new", modes: ["off","off","off","off","off","off","tail","off"], note_en: "Step 4: Doc 7 alone lacks Clue A. Now bisect 1..6 with tail K=(7) attached.", note_zh: "第 4 步：单独验证 (7) 缺上半句，于是带着 (7) 回 1..6 二分找搭档。" },
+          { lh: "Pinch 1..6 + (7) -> [1, 7]", probe_en: "Test (1, 7) -> PASS!", probe_zh: "测 (1, 7) -> 成立！终解 [1, 7]", cache: "2,816 reused / 384 new", modes: ["tail","off","off","off","off","off","tail","off"], note_en: "Step 5: Prefix (1) slices KV0[0:1] + tail (7) passes! Docs 2..6 eliminated -> certified minimal set [Doc 1, Doc 7].", note_zh: "第 5 步：前缀 (1) 切缓存拼上 (7) 成立，中间 2..6 全淘汰，锁死极小真解 [文档 1, 文档 7]！" }
+        ]
+      },
+      n4: {
+        docs_en: ["Doc 1: Charter (Linz)", "Doc 2: Notice (Graz)", "Doc 3: Lunch Menu", "Doc 4: Retraction"],
+        docs_zh: ["文档 1：章程 (Linz)", "文档 2：造谣 (Graz)", "文档 3：食堂菜单", "文档 4：撤回声明"],
+        steps: [
+          { lh: "L=0 .. H=4 -> mid=2", probe_en: "Test (1, 2) -> FAIL (Graz)", probe_zh: "测 (1, 2) -> 被带偏答 Graz", cache: "256 reused / 0 new", modes: ["prefix","prefix","off","off"], note_en: "Doc 2 spoils Doc 1 when Doc 4 is absent -> push L=2.", note_zh: "2 号造谣且无 4 号辟谣，不成立，L 推到 2。" },
+          { lh: "L=2 .. H=4 -> mid=3", probe_en: "Test (1, 2, 3) -> FAIL", probe_zh: "测 (1, 2, 3) -> 锁死 4 号", cache: "640 reused / 0 new", modes: ["prefix","prefix","prefix","tail"], note_en: "L=3 fail vs H=4 pass locks Doc 4 into K=(4) at zero chunk prefill cost!", note_zh: "3 灭 4 亮抓获 4 号进篮子 K=(4)，至今重算仍为 0！" },
+          { lh: "L=0 .. H=3 + (4) -> mid=1", probe_en: "Test (1, 4) -> PASS!", probe_zh: "测 (1, 4) -> 跳过 2,3 抓获 1", cache: "768 reused / 256 new", modes: ["prefix","off","off","tail"], note_en: "Prefix (1) + tail (4) skips spoiling Doc 2 and passes -> candidate K=(1, 4).", note_zh: "前缀 (1) 拼 (4) 跳过造谣的 2 号直接成立，篮子 K=(1, 4)。" },
+          { lh: "Polish K=(1, 4)", probe_en: "Test (1) -> PASS! Drop 4", probe_zh: "单测 (1) -> 踢掉保镖 4！", cache: "896 reused / 256 new", modes: ["tail","off","off","off"], note_en: "With Doc 2 gone, Doc 4 is redundant! Right-to-left polishing drops Doc 4 -> certified minimal set [Doc 1].", note_zh: "造谣的 2 号已不在，试删保镖 4 号照样成立，最终认证唯一真解 [文档 1]！" }
+        ]
+      }
+    };
+
+    let lang = 'en';
+    let scKey = 'n8';
+    let idx = 0;
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById('lang-en').classList.toggle('active', l === 'en');
+      document.getElementById('lang-zh').classList.toggle('active', l === 'zh');
+      document.getElementById('ui-title').innerHTML = l === 'en'
+        ? '<code>kv-bisect</code> · Prefix-Preserving Bisect for RAG &amp; Prompts'
+        : '<code>kv-bisect</code> · 保前缀缓存的 RAG / 长提示词二分排障工具';
+      document.getElementById('ui-sub').textContent = l === 'en'
+        ? 'Drop right-hand chunks first so left KV prefixes and RoPE positions stay intact for local HuggingFace DynamicCache slicing and prefix-caching inference servers.'
+        : '优先从右侧折半消元，让左侧 KV 前缀与 RoPE 位置保持原位不动，直接支持本地 HuggingFace 零拷贝 KV 切片并满足前缀缓存服务端的前缀复用条件。';
+      render();
+    }
+
+    function setScenario(s) {
+      scKey = s;
+      idx = 0;
+      document.getElementById('sc-n8').classList.toggle('active', s === 'n8');
+      document.getElementById('sc-n4').classList.toggle('active', s === 'n4');
+      render();
+    }
+
+    function stepDelta(d) {
+      const arr = DATA[scKey].steps;
+      idx = Math.max(0, Math.min(arr.length - 1, idx + d));
+      render();
+    }
+
+    function render() {
+      const sc = DATA[scKey];
+      const st = sc.steps[idx];
+      document.getElementById('val-bracket').textContent = st.lh;
+      document.getElementById('val-probe').textContent = lang === 'en' ? st.probe_en : st.probe_zh;
+      document.getElementById('val-cache').textContent = st.cache;
+      document.getElementById('step-note').textContent = `[${idx + 1}/${sc.steps.length}] ` + (lang === 'en' ? st.note_en : st.note_zh);
+      const docs = lang === 'en' ? sc.docs_en : sc.docs_zh;
+      const labels = {
+        prefix: lang === 'en' ? 'KV0 Slice' : 'KV0 切片复用',
+        tail: lang === 'en' ? 'Locked K' : '必留篮 K',
+        off: lang === 'en' ? 'Dropped' : '已砍掉'
+      };
+      document.getElementById('docs-grid').innerHTML = docs.map((txt, i) => {
+        const m = st.modes[i];
+        const parts = txt.split(/[:：]/);
+        return `<div class="doc-card ${m}">
+          <div class="doc-head"><span>${parts[0]}</span><span class="badge">${labels[m]}</span></div>
+          <div class="doc-body">${parts.slice(1).join(':').trim()}</div>
+        </div>`;
+      }).join('');
+    }
+    render();
+  </script>
+</body>
+</html>
