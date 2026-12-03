@@ -2,6 +2,10 @@
 
 Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure. Give `kv-bisect` the original passages and a repeatable pass/fail check. It returns the text and original document numbers so you can turn the result into a regression test.
 
+**Which retrieved passages reproduce the wrong answer?** In a SQuAD example, Qwen answered “Seattle Seahawks” instead of “Pittsburgh Steelers.” Two of the four passages reproduced that wrong answer in all three reruns. Removing either passage changed the answer.
+
+[Explore the case in your browser (English / 中文)](https://zchu-arch.github.io/kv-bisect/) · [Run the Python example](examples/04_squad_wrong_answer.py)
+
 ## Try it locally
 
 With Git and Python 3.10 or newer, run:
