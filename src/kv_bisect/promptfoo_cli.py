@@ -17,8 +17,9 @@ from .rag_search import diagnose
 
 @dataclass
 class ArchivedFailure:
-    index: int
-    assertion: dict
+    index: int | None
+    definitions: list
+    output: object
     provider: dict
     prompt: dict
     variables: dict
@@ -80,17 +81,25 @@ def evaluator(project, timeout):
                 path.unlink(missing_ok=True)
 
 
-def failed_assertion(row, number):
+def failed_assertion(row, number, match):
     parts = row.get("components")
     if row.get("success") is not False or not isinstance(parts, list):
         raise ValueError("The selected full case has no reproduced assertion failure.")
     failed = [i for i, c in enumerate(parts) if c.get("pass") is False]
+    if not failed:
+        raise ValueError("The selected full case has no reproduced assertion failure.")
+    if match == "output":
+        if number is not None:
+            raise ValueError("Choose either --match output or a specific --assertion.")
+        if not isinstance(row.get("output"), str):
+            raise ValueError("Exact output matching requires a text response.")
+        return None
     if number is None and len(failed) != 1:
         raise ValueError(f"Select one failed --assertion (one-based): {[i + 1 for i in failed]}.")
     index = failed[0] if number is None else number - 1
     if index not in failed or not isinstance(parts[index].get("assertion"), dict):
         raise ValueError("The requested assertion did not fail or has no recorded definition.")
-    return index, parts[index]["assertion"]
+    return index
 
 
 def selection(args):
@@ -109,10 +118,24 @@ def selection(args):
     name = row.get("testCase", {}).get("description")
     if (not name and type(row.get("testIdx")) is not int) or (row.get("response") or {}).get("error") or row.get("failureReason") == 2:
         raise ValueError("Select a test with a completed assertion failure.")
-    checked = {"success": row.get("success"), "components": (row.get("gradingResult") or {}).get("componentResults")}
-    index, assertion = failed_assertion(checked, args.assertion)
-    return name, ArchivedFailure(index, assertion, row.get("provider"), row.get("prompt") or {},
-                                 row.get("vars"), row.get("testIdx"))
+    checked = {"success": row.get("success"), "components": (row.get("gradingResult") or {}).get("componentResults"),
+               "output": (row.get("response") or {}).get("output")}
+    index = failed_assertion(checked, args.assertion, args.match)
+    return name, ArchivedFailure(index, [c.get("assertion") for c in checked["components"]], checked["output"],
+                                 row.get("provider"), row.get("prompt") or {}, row.get("vars"), row.get("testIdx"))
+
+
+def output_guard(target):
+    # Promptfoo renders assertion values as templates. Encode punctuation and Unicode
+    # as literal UTF-16 units so the saved pattern is independent of template vars.
+    units = target.encode("utf-16-be", errors="surrogatepass")
+    chars = []
+    for start in range(0, len(units), 2):
+        unit = int.from_bytes(units[start:start + 2], "big")
+        char = chr(unit)
+        chars.append(char if char.isascii() and (char.isalnum() or char in " _-") else rf"\u{unit:04x}")
+    # JavaScript $ also matches before a final newline. Require the actual end.
+    return {"type": "not-regex", "value": "^" + "".join(chars) + r"(?![\s\S])"}
 
 
 def reduce_case(project, args, run, saved):
@@ -150,10 +173,12 @@ def reduce_case(project, args, run, saved):
         raise ValueError("Select a nonempty inline string or array variable; --separator applies to strings.")
     full = tuple(range(len(records)))
     number = args.assertion
-    if saved is not None:
+    if saved is not None and saved.index is not None:
         number = saved.index + 1
     baseline = run(project.case)
-    index, assertion = failed_assertion(baseline, number)
+    index = failed_assertion(baseline, number, args.match)
+    definitions = [c["assertion"] for c in baseline["components"]]
+    target = baseline.get("output")
     if saved is not None:
         # Promptfoo's CLI labels a file prompt relative to the config; its SDK can use an absolute label.
         prompt = dict(baseline.get("prompt") or {})
@@ -162,36 +187,78 @@ def reduce_case(project, args, run, saved):
         if isinstance(label, str) and os.path.isabs(label) and isinstance(old_label, str):
             if Path(label) == project.config.path.parent / old_label:
                 prompt["label"] = old_label
-        if (assertion != saved.assertion or baseline.get("provider") != saved.provider
+        stale = (definitions != saved.definitions if index is None else definitions[index] != saved.definitions[index])
+        if index is None and target != saved.output:
+            raise ValueError("The fresh full output differs from the saved wrong answer.")
+        if (stale or baseline.get("provider") != saved.provider
                 or prompt != saved.prompt or baseline.get("vars") != saved.variables):
             raise ValueError("The saved failure and current test differ in assertion, provider, prompt or variables.")
 
     def reproduced(row):
+        if index is None:
+            return isinstance(row.get("output"), str) and row["output"] == target
         parts = row["components"]
-        if len(parts) <= index or parts[index].get("assertion") != assertion or type(parts[index].get("pass")) is not bool:
+        if (len(parts) <= index or parts[index].get("assertion") != definitions[index]
+                or type(parts[index].get("pass")) is not bool):
             raise ValueError("The selected assertion changed or produced no verdict for a candidate.")
         return row.get("success") is False and not parts[index]["pass"]
+
+    def observation(row):
+        return {"output": row.get("output"), "reproduces": reproduced(row), "case_passed": row["success"]}
+
+    outputs = {"full": observation(baseline), "empty": None, "reduced": None}
 
     def probe(indices):
         if indices == full:
             return True  # diagnose counts this probe; the baseline was already run above.
-        return reproduced(run(project.candidate(args.var, assemble(indices))))
+        row = run(project.candidate(args.var, assemble(indices)))
+        if not indices:
+            outputs["empty"] = observation(row)
+        return reproduced(row)
 
-    diagnosis = diagnose(len(records), probe, args.max_probes - 2 * args.repeat, search=args.search)
+    diagnosis = diagnose(len(records), probe, args.max_probes - 2 * args.repeat,
+                         search=args.search, try_last_singleton=True)
     witnesses = diagnosis["witnesses"]
-    if not witnesses:
-        raise ValueError("The probe budget ended without a verified reproduction.")
-    kept = witnesses[0]
-    if len(kept) == len(records):
-        raise ValueError("No smaller input reproduced the selected failure.")
-    reduced = project.candidate(args.var, assemble(kept), project.description + " [kv-bisect: " + args.var + "]")
-    for case in (project.case, reduced):
+    kept = witnesses[0] if witnesses else None
+    report = {"match": args.match, "assertion": index + 1 if index is not None else None,
+              "original_count": len(records), "indices": kept, "probes": diagnosis["calls"],
+              "search": args.search, "witnesses": witnesses, "witnesses_complete": diagnosis["witnesses_complete"],
+              "witness_guarantee": diagnosis["witness_guarantee"] if witnesses else None, "outputs": outputs}
+    if kept is None:
+        return None, {**report, "status": "budget_incomplete"}
+
+    smaller = len(kept) < len(records)
+    reduced = project.case
+    guard = None
+    if smaller:
+        suffix = args.var if index is not None else args.var + ", exact output"
+        reduced = project.candidate(args.var, assemble(kept), project.description + " [kv-bisect: " + suffix + "]")
+        if index is None:
+            guard = output_guard(target)
+            assertions = reduced.get("assert")
+            if assertions is None:
+                reduced["assert"] = [guard]
+            elif not isinstance(assertions, list):
+                raise ValueError("Saving an exact-output regression requires a list of test assertions.")
+            elif guard not in assertions:
+                assertions.append(guard)
+
+    def confirm(case):
         for _ in range(args.repeat):
-            if not reproduced(run(case)):
+            row = run(case)
+            report["probes"] += 1
+            if not reproduced(row):
                 raise ValueError("The full or reduced test failed to reproduce on a fresh check.")
-    return reduced, {"assertion": index + 1, "original_count": len(records), "indices": kept,
-                     "probes": diagnosis["calls"] + 2 * args.repeat, "search": args.search,
-                     "witnesses": witnesses, "witnesses_complete": diagnosis["witnesses_complete"]}
+            if guard is not None and case is reduced:
+                guard_failed = any(c.get("assertion") == guard and c.get("pass") is False for c in row["components"])
+                if row.get("success") is not False or not guard_failed:
+                    raise ValueError("The saved exact-output assertion did not detect the observed answer.")
+        return observation(row)
+
+    fresh_full = confirm(project.case)
+    outputs["reduced"] = confirm(reduced) if smaller else fresh_full
+    report["status"] = "reduced" if smaller else "already_minimal"
+    return reduced if smaller else None, report
 
 
 def execute(args):
@@ -202,10 +269,10 @@ def execute(args):
                       test_index=saved.test_index if saved else None)
     with evaluator(project, args.timeout) as run:
         reduced, report = reduce_case(project, args, run, saved)
-    added = project.append(reduced) if args.write_back else False
+    added = project.append(reduced) if args.write_back and reduced is not None else False
     print(json.dumps({**report, "source": str(project.source.path), "added": added, "reduced_test": reduced},
                      ensure_ascii=True, indent=2))
-    return 0
+    return 2 if report["status"] == "budget_incomplete" else 0
 
 
 def add_parser(sub):
@@ -217,6 +284,8 @@ def add_parser(sub):
     p.add_argument("--row", type=int, help="One-based result row when using --results.")
     p.add_argument("--var", required=True, help="Test variable containing the ordered passages.")
     p.add_argument("--separator", help="Literal separator for text passages (default: blank line).")
+    p.add_argument("--match", choices=["assertion", "output"], default="assertion",
+                   help="Track a failed assertion (default) or reproduce the exact text of the wrong answer.")
     p.add_argument("--assertion", type=int, help="One-based component to track if multiple assertions fail.")
     p.add_argument("--provider-index", type=int, help="One-based provider for a matrix.")
     p.add_argument("--prompt-index", type=int, help="One-based prompt for a matrix.")

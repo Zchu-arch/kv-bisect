@@ -70,8 +70,10 @@ class PromptfooReductionTests(unittest.TestCase):
         def counted(case):
             calls.append(case)
             return self.run_case(case)
-        with self.assertRaisesRegex(ValueError, "budget"):
-            reduce_case(self.project, self.args("--max-probes", "4"), counted, None)
+        reduced, report = reduce_case(self.project, self.args("--max-probes", "4"), counted, None)
+        self.assertIsNone(reduced)
+        self.assertEqual(report["status"], "budget_incomplete")
+        self.assertIsNone(report["outputs"]["reduced"])
         self.assertLessEqual(len(calls), 4)
         self.project.case.pop("options")
         with self.assertRaisesRegex(ValueError, "expands"):
@@ -93,3 +95,53 @@ class PromptfooReductionTests(unittest.TestCase):
         project = Project(self.config, None, None, None, test_index=1)
         self.assertEqual(project.case, b)
         self.assertTrue(project.description.startswith("Promptfoo case "))
+
+    def test_output_match_uses_literal_saved_answer_even_with_multiple_failures(self):
+        def run(case):
+            docs = case["vars"]["docs"]
+            text = "bad " if "B" in docs and "C" in docs else "bad"
+            parts = [{"pass": False, "assertion": a} for a in self.assertions]
+            parts.extend({"pass": text != "bad ", "assertion": a} for a in case.get("assert", []))
+            return {"success": False, "components": parts, "output": text}
+
+        args = self.args("--match", "output")
+        reduced, report = reduce_case(self.project, args, run, None)
+        self.assertEqual(report["indices"], [1, 2])
+        self.assertEqual(report["outputs"]["full"]["output"], "bad ")
+        self.assertEqual(report["outputs"]["empty"], {"output": "bad", "case_passed": False, "reproduces": False})
+        self.assertEqual(report["outputs"]["reduced"]["output"], "bad ")
+        self.assertEqual(reduced["assert"][0]["type"], "not-regex")
+        with self.assertRaisesRegex(ValueError, "either"):
+            reduce_case(self.project, self.args("--assertion", "1", "--match", "output"), run, None)
+        archive = self.root / "failure.json"
+        archive.write_text(json.dumps({"results": {"results": [{
+            "testCase": self.case, "success": False, "response": {"output": "different"},
+            "gradingResult": {"componentResults": run(self.case)["components"]},
+        }]}}))
+        args.test, args.results, args.row = None, archive, 1
+        _, saved = selection(args)
+        with self.assertRaisesRegex(ValueError, "differs from the saved wrong answer"):
+            reduce_case(self.project, args, run, saved)
+
+    def test_already_minimal_shows_empty_control_and_preserves_original(self):
+        self.project.case["vars"]["docs"] = ["B"]
+        def run(case):
+            return {**self.run_case(case), "output": "wrong" if case["vars"]["docs"] else "other"}
+        candidate, report = reduce_case(self.project, self.args(), run, None)
+        self.assertIsNone(candidate)
+        self.assertEqual(report["status"], "already_minimal")
+        self.assertEqual(report["indices"], [0])
+        self.assertEqual(report["outputs"]["reduced"], report["outputs"]["full"])
+        self.assertFalse(report["outputs"]["empty"]["reproduces"])
+
+    def test_first_singleton_does_not_exceed_budget_and_confirms_empty_witness(self):
+        calls = []
+        def run(case):
+            calls.append(case)
+            return {"output": "always", "success": False,
+                    "components": [{"assertion": self.assertions[0], "pass": False}]}
+        reduced, report = reduce_case(self.project, self.args("--max-probes", "4"), run, None)
+        self.assertEqual(reduced["vars"]["docs"], [])
+        self.assertEqual(report["indices"], [])
+        self.assertEqual(len(calls), report["probes"])
+        self.assertTrue(report["outputs"]["empty"]["reproduces"])

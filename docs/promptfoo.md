@@ -16,6 +16,20 @@ npx promptfoo eval -c promptfooconfig.yaml --no-cache
 
 The original assertion requires “30 days”. Before the fix both tests fail. The reduced case contains only the archived 14-day policy. Enable the example fix with `export REFUND_FIX=1` in a POSIX shell or `$env:REFUND_FIX='1'` in PowerShell. Rerun the last command and both tests pass. [Example files](../examples/promptfoo/)
 
+## Match the observed answer
+
+A failed `contains: Hello` assertion can cover both `hello_world` and `hello world`. To investigate the underscore in the first answer, match the actual output from the saved row:
+
+```sh
+kv-bisect promptfoo-reduce promptfooconfig.yaml --results failed.json --row 1 --var context --match output --write-back
+```
+
+Exact mode checks the saved text against a fresh full run before searching. It compares the complete text, including whitespace, case and punctuation. With `--test` the fresh full failure supplies the target. A row with several failing assertions needs no component index in output mode. With the default `--match assertion`, use `--assertion N` to choose a failing component.
+
+Read `outputs.full`, `outputs.empty` and `outputs.reduced` together. Each entry contains the observed output, whether it reproduces the selected target, and whether the entire test passed. A cleared target can still fail another assertion. The full and empty entries are the search observations; the reduced entry is the last fresh confirmation. Turning an input empty can change how the application builds its prompt. A retained passage therefore identifies a reproducible input, not a root cause.
+
+A verified smaller test has status `reduced`. In output mode its saved assertions also reject the original wrong text on future runs. Text providers are supported for exact matching. With `already_minimal`, the original is the witness and no duplicate is written (exit 0). The `witness_guarantee` describes whether minimality was checked against single deletions or all smaller subsets. With `budget_incomplete`, no witness was verified: the reduced observation is null and the command exits with code 2. Reports contain the evaluated output text.
+
 ## Use your project
 
 - Select a uniquely named test with `--test "description"`, or select a one-based row from a Promptfoo JSON export with `--results PATH --row N`. A saved row is checked against the current full evaluation before reduction. When several assertions fail, select the one-based component index with `--assertion N`.

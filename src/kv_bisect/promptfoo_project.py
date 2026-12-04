@@ -95,6 +95,11 @@ class Project:
             raise ValueError("Expected a Promptfoo configuration object.")
         self.docs, self.entries = _cases(self.config)
         selected = [e for e in self.entries if e[2].get("description") == description]
+        file_definitions = [case["path"] for _, _, case in self.entries if "path" in case and "vars" not in case]
+        if file_definitions and (len(selected) != 1 or description is None or "path" in selected[0][2]):
+            raise ValueError(f"Cannot resolve this test across file-based definitions {file_definitions!r}. "
+                             "Supply a standalone YAML/JSON case with explicit variables and a live provider. "
+                             "A prerecorded providerOutput cannot respond to input changes.")
         if test_index is not None and len(selected) != 1:
             selected = [entry for i, entry in enumerate(self.entries)
                         if i == test_index and entry[2].get("description") == description]

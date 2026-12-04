@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Reproduce the exact text of a wrong answer from a failed Promptfoo result with `--match output`. Written regressions retain the original assertions and add a literal check for the observed answer.
+- Compare full, empty and reduced outputs in the JSON report. An already-minimal input completes successfully without adding a duplicate test. An inconclusive search returns its available observations and exits with status 2.
+- In the default first-witness search, check one singleton after the empty input clears the failure. Recognize file-based test definitions and explain how to supply a replayable case.
+
 ## 1.3.0
 
 - Reduce an existing Promptfoo test by its description or a failed row in an exported evaluation. Track the same assertion across passage deletions using the project's provider and grading code.

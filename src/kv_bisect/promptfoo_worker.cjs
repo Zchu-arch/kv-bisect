@@ -1,4 +1,4 @@
-// Run the project's installed Promptfoo. Only grading metadata crosses the pipe.
+// Run the project's installed Promptfoo. Return grades and the evaluated output for local diagnosis.
 const { createRequire } = require('node:module');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline');
@@ -28,7 +28,7 @@ async function main() {
           components.some(graderError)) {
         throw Error(r.response?.error || r.error || 'Promptfoo returned no completed assertion grades.');
       }
-      respond({ success: r.success, provider: r.provider, prompt: r.prompt, vars: r.vars,
+      respond({ success: r.success, provider: r.provider, prompt: r.prompt, vars: r.vars, output: r.response?.output,
         components: components.map(c => ({ pass: c.pass, assertion: c.assertion })) });
     } catch (err) {
       respond({ error: String(err.message || err) });

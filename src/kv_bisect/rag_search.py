@@ -12,6 +12,7 @@ def diagnose(
     exact_limit: int = 8,
     *,
     search: str = "coverage",
+    try_last_singleton: bool = False,
 ) -> dict:
     """Observe the original failure signature at most once per ordered subset.
 
@@ -46,10 +47,12 @@ def diagnose(
     if full_reproduces:
         if search == "first":
             if empty_reproduces is False:
-                if count <= 8:
-                    _reduce_one_at_a_time(full, probe)
-                else:
-                    _reduce_blocks(full, probe)
+                # A singleton matching after an empty miss already has minimum size.
+                if not (try_last_singleton and count > 1 and probe(full[-1:]) is True):
+                    if count <= 8:
+                        _reduce_one_at_a_time(full, probe)
+                    else:
+                        _reduce_blocks(full, probe)
         elif exact_fits:
             for size in range(1, count):
                 for subset in combinations(full, size):
