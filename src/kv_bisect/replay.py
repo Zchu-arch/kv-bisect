@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from decimal import Decimal
 import json
 import math
@@ -114,7 +115,8 @@ def _observe(records, indices, checker, repeat):
     return dict(Counter(checker(candidate) for _ in range(repeat)))
 
 
-def _write_bundle(path, obj):
+@contextmanager
+def _staged_json(path, obj):
     stream = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                           prefix=".kv-bisect-", delete=False)
     temp = Path(stream.name)
@@ -122,9 +124,14 @@ def _write_bundle(path, obj):
         with stream:
             json.dump(obj, stream, allow_nan=False, indent=2)
             stream.write("\n")
-        os.replace(temp, path)
+        yield temp
     finally:
         temp.unlink(missing_ok=True)
+
+
+def _write_bundle(path, obj):
+    with _staged_json(path, obj) as temp:
+        os.replace(temp, path)
 
 
 def _capture(args, checker):

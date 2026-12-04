@@ -1,0 +1,24 @@
+{
+  "article": "Nikola_Tesla",
+  "paragraphs": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "dataset": "SQuAD 1.1 dev, CC BY-SA 4.0, Rajpurkar et al.",
+  "data_url": "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "Four original passages were wrapped in numbered document labels. The question retains its original spelling.",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "transformers": "4.44.0",
+  "prompt_selection": "Five proposed system prompts were tried on this question before selecting fix.txt. This is a regression fixture for one case.",
+  "question": "What year did Tesla avade the draft? ",
+  "id": "56dfa3394a1a83140091ebff",
+  "gold": [
+    "1874",
+    "1874",
+    "1874"
+  ]
+}

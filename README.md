@@ -1,40 +1,75 @@
 # kv-bisect
 
-Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure. Give `kv-bisect` the original passages and a repeatable pass/fail check. It returns the text and original document numbers so you can turn the result into a regression test.
+Find which retrieved passages reproduce a wrong answer from your RAG service. Give `kv-bisect` the actual Chat Completions request, the passage text and the answer you want to reproduce. It reruns the request with passages removed and saves a smaller case you can replay after a fix.
 
-**Which retrieved passages reproduce the wrong answer?** In a SQuAD example, Qwen answered “Seattle Seahawks” instead of “Pittsburgh Steelers.” Two of the four passages reproduced that wrong answer in all three reruns. Removing either passage changed the answer.
+In a [SQuAD](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen was asked who lost to the Broncos. The four passages included the correct answer, **Pittsburgh Steelers**, but the model said **Seattle Seahawks**. Testing all 16 subsets revealed two different pairs that could reproduce the wrong answer: original passages **1 and 3**, and **1 and 4**. [Download the case inputs](examples/rag-chat/) or [try the offline walkthrough in your browser](https://zchu-arch.github.io/kv-bisect/).
 
-[Explore the case in your browser (English / 中文)](https://zchu-arch.github.io/kv-bisect/) · [Run the Python example](examples/04_squad_wrong_answer.py)
+## Install
 
-## Try it locally
-
-With Git and Python 3.10 or newer, run:
+Python 3.10 or later:
 
 ```sh
-git clone https://github.com/Zchu-arch/kv-bisect.git
-cd kv-bisect
-python -m pip install .
+python -m pip install https://github.com/Zchu-arch/kv-bisect/releases/download/v1.1.0/kv_bisect-1.1.0-py3-none-any.whl
 kv-bisect demo
 ```
 
-The core has no runtime dependencies. The demo runs locally with a deterministic check, so you can try it without a model, GPU, or API key.
+The demo is local and deterministic. It needs no model, GPU or API key. To install from a source checkout, run `python -m pip install .` from the repository root.
 
-The first example has four documents: a charter naming **Linz**, a temporary notice naming **Graz**, a lunch menu, and a retraction of the notice. Removing the retraction alone changes the answer to Graz. Remove both the notice and its retraction, and the charter alone reproduces Linz.
+## Reproduce a wrong answer from a chat request
 
-| Check | Documents retained |
-| --- | --- |
-| Delete each document once from the full prompt | 1 and 4 |
-| `kv-bisect` | 1 |
+Save the JSON body your application sent to an OpenAI-compatible Chat Completions endpoint as `request.json`. Use a non-streaming request with one text completion. For a custom prompt format, save the passage spans as a JSON array of strings in `passages.json`. Each span must appear exactly once, in the listed order, within the same message's text. Include the label or separator that should be removed with each passage. Use `--message-index` to select a message by its zero-based position if multiple messages match.
 
-## How it works
+To try the worked example, download [request.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/request.json) and [passages.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/passages.json) into one directory. The request specifies `Qwen/Qwen2.5-0.5B-Instruct`. Use an endpoint serving that model or use a captured request and known wrong answer from your own service.
 
-In a public [SQuAD 1.1](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen2.5-0.5B-Instruct answered “Seattle Seahawks” when asked who lost to the Broncos in the divisional round. The gold answer is “Pittsburgh Steelers.” Of four supplied passages, documents 1 and 4 together reproduced the same wrong answer in three fresh generations. Removing either changed the answer. To replay on CUDA, install the `hf` extra, download the [SQuAD 1.1 development data](https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json) (Rajpurkar et al., CC BY-SA 4.0), then run `python examples/04_squad_wrong_answer.py dev-v1.1.json`. The [example](examples/04_squad_wrong_answer.py) pins the model revision.
+```sh
+kv-bisect rag-capture request.json --passages passages.json --wrong-answer "Seattle Seahawks" --base-url http://localhost:8000/v1 --out bug.json --reduced-out reduced.json
+kv-bisect rag-replay bug.json --base-url http://localhost:8000/v1
+```
 
-The search tries removing passages from the right first and runs your check on each candidate. Keeping the left side unchanged can let a model server reuse a cached prompt prefix. A final deletion pass checks whether any individual passage can still be removed.
+If your prompt already uses standalone `[Document N]` headers followed by a final `Question: ...` line, you can omit `--passages passages.json`. For an authenticated service set `OPENAI_API_KEY` for that endpoint. The example passages come from SQuAD 1.1 by Rajpurkar et al., under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Dataset and model details](examples/rag-chat/source.json)
 
-## Turn a failed request into a regression case
+The first command sends candidate requests to the selected endpoint, keeping the surrounding prompt, other messages and request parameters intact. `reduced.json` is a Chat Completions request you can inspect or send directly. `bug.json` holds the full input for replay. Answer matching ignores case and leading or trailing whitespace. Punctuation and wording count. Different model weights, templates or decoding settings may change the original answer.
 
-The 1.1 release candidate adds `capture` and `replay`. Start with the JSON request your application actually evaluated and point to the ordered array you want to shrink. For a RAG request this might be the passages that reached the model. For a validator it might be the batch of records it processed. Everything outside that array keeps its JSON value. Retained elements keep their order, types, and any IDs already present. Array positions in the reduced request shift as usual.
+Capture can exhaustively check small inputs when the budget permits. This four-passage example takes 18 calls: 16 subsets plus one fresh check each for the full and chosen reduced input. The default `--max-calls 128` permits exhaustive checks through six passages. Seven passages require 130 calls for exhaustive coverage with the default confirmation count. A budget-limited search can return partial coverage. An unstable or unreproduced failure does not produce a new bundle. Replay checks each of its two inputs twice by default.
+
+### Verify a prompt fix
+
+On a second SQuAD question about the year Nikola Tesla evaded the draft, the same Qwen model answered **1879** with all four passages. Passage 4 alone reproduced the wrong year. Changing only the system instruction made the model answer **1874** on the full request and **UNKNOWN** on the single passage, which lacked the supporting evidence. The revised instruction asks the model to check the actor and action against the same piece of evidence.
+
+To repeat this check, download the captured [case.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/tesla/case.json) and [fix.txt](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/tesla/fix.txt) into the same directory and point replay at the same model:
+
+```sh
+kv-bisect rag-replay case.json --base-url http://localhost:8000/v1 --system-prompt-file fix.txt --expect-answer "1874" --reduced-answer "UNKNOWN"
+```
+
+With just `--expect-answer`, both requests must return that answer. `--system-prompt-file` replaces the single, separate system message for replay. Other messages and parameters stay intact. Set `--model` to test a different model identifier. Before sharing a bundle, inspect the full request for private passages, instructions or customer data.
+
+### Inspect a captured case
+
+**Read the result.** The passages that reproduce an answer together can differ from the passages whose removal changes the answer in the *full* request. Inspect `diagnosis.witnesses` for reproducing sets and `diagnosis.full_deletions` for answers obtained after omitting one passage from the original request. Both use zero-based indices. The report says whether all witnesses and all full-input deletions were checked. A cleared wrong answer may still be a different wrong answer.
+
+**Use your existing Python client.** Pass a function that accepts the Chat Completions request body and returns the assistant's answer text. For an already-configured OpenAI-compatible Python client:
+
+```python
+import json
+from pathlib import Path
+from kv_bisect.rag import capture_chat, replay_chat
+
+request = json.loads(Path("request.json").read_text(encoding="utf-8"))
+passages = json.loads(Path("passages.json").read_text(encoding="utf-8"))
+
+def complete(body):
+    return client.chat.completions.create(**body).choices[0].message.content
+
+case = capture_chat(request, passages, "Seattle Seahawks", complete)
+print(case["diagnosis"]["witnesses"])
+if case["indices"] is not None and case["diagnosis"]["status"] != "unstable_reproduction":
+    print(replay_chat(case, complete)["observed"])
+```
+
+## Reduce other ordered JSON records
+
+Use `capture` and `replay` with your own checker. Start with the JSON request your application actually evaluated and point to the ordered array you want to shrink. For a RAG request this might be the passages that reached the model. For a validator it might be the batch of records it processed. Everything outside that array keeps its JSON value. Retained elements keep their order, types, and any IDs already present. Array positions in the reduced request shift as usual.
 
 The [JSON equality example](examples/05_json_equality/) runs locally. From its directory:
 
@@ -118,7 +153,7 @@ This local text check keeps documents 1 and 3. The JSON report includes their or
 
 With `--find-all`, the terminal lists the document numbers of each set found. The JSON field `all_witnesses` contains the same sets as zero-based indices, matching Python’s `result.all_witnesses`. For example, `[[0], [2]]` means that document 1 alone and document 3 alone both pass the check.
 
-## Test a model's answer
+## Run a passage list against a model
 
 For a running OpenAI-compatible Chat Completions server, replace `YOUR_SERVED_MODEL` with the model ID configured on that server:
 

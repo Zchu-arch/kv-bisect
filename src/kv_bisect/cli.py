@@ -12,7 +12,7 @@ import tempfile
 from typing import List
 
 from .algorithms import bisect, ddmin, fifo_jointcore, full_loo, iterative_loo
-from . import replay
+from . import rag_cli, replay
 from .oracle import FunctionOracle, OpenAICompatibleOracle
 from .types import ProbeStep
 
@@ -195,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("demo", help="Run zero-GPU interactive showcase on retraction & 64-passage RAG.")
     replay.add_parsers(sub)
+    rag_cli.add_parsers(sub)
 
     p_run = sub.add_parser("run", help="Bisect a JSON chunk file to a certified 1-minimal subset.")
     p_run.add_argument("input", help="Path to JSON file (`['chunk1', ...]` or `{'chunks': [...], 'query': '...'}`).")
@@ -222,8 +223,10 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "demo":
         return _cmd_demo()
-    if args.command in ("run", "capture", "replay"):
+    if args.command in ("run", "capture", "replay", "rag-capture", "rag-replay"):
         try:
+            if args.command.startswith("rag-"):
+                return rag_cli.execute(args)
             if args.command != "run":
                 return replay.execute(args, checker)
             return _cmd_run(args)

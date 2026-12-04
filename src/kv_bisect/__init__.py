@@ -31,7 +31,7 @@ from .types import (
     format_indexed_chunks,
 )
 
-__version__ = "1.1.0rc1"
+__version__ = "1.1.0"
 
 __all__ = [
     "__version__",

@@ -1,0 +1,22 @@
+{
+  "dataset": "SQuAD v1.1 dev; CC BY-SA 4.0; Rajpurkar et al.",
+  "article": "Super_Bowl_50",
+  "paragraphs": [
+    15,
+    16,
+    17,
+    18
+  ],
+  "question": "Who lost to the Broncos in the divisional round?",
+  "id": "56beb7953aeaaa14008c92ab",
+  "gold": [
+    "Pittsburgh Steelers",
+    "the Pittsburgh Steelers",
+    "Steelers"
+  ],
+  "data_url": "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "Four SQuAD development-set passages were wrapped in numbered document labels and inserted into one chat message.",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "generation_note": "The empty-context generation reached an earlier 24-token cap. The published request uses 64 tokens. All 16 subsets ended at EOS with that setting."
+}
