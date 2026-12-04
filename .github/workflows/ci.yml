@@ -34,7 +34,10 @@ jobs:
           python -m build
           python -m venv "$RUNNER_TEMP/wheel-test"
           "$RUNNER_TEMP/wheel-test/bin/python" -m pip install --no-deps dist/*.whl
-          "$RUNNER_TEMP/wheel-test/bin/kv-bisect" suite check examples/rag-chat/tesla/suite.json
+          "$RUNNER_TEMP/wheel-test/bin/kv-bisect" suite example "$RUNNER_TEMP/wheel-demo"
+          "$RUNNER_TEMP/wheel-test/bin/kv-bisect" suite check "$RUNNER_TEMP/wheel-demo/suite.json"
+          python -m pip install --no-deps --target "$RUNNER_TEMP/target-test" dist/*.tar.gz
+          PYTHONPATH="$RUNNER_TEMP/target-test" python -m kv_bisect suite example "$RUNNER_TEMP/target-demo"
 
   hf:
     runs-on: ubuntu-latest
