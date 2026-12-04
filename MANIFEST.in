@@ -1,0 +1,4 @@
+include CHANGELOG.md CONTRIBUTING.md LICENSE
+include docs/regression-suites.md
+recursive-include examples *.py *.md *.json *.txt
+recursive-include tests *.py

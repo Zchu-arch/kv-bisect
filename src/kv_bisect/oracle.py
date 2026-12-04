@@ -535,7 +535,7 @@ class OpenAICompatibleOracle(BaseOracle):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.api_key}",
-            "User-Agent": "kv-bisect/1.1.0",
+            "User-Agent": "kv-bisect/1.2.0",
             **self.extra_headers,
         }
 

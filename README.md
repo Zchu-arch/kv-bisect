@@ -9,17 +9,19 @@ In a [SQuAD](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen was aske
 Python 3.10 or later:
 
 ```sh
-python -m pip install https://github.com/Zchu-arch/kv-bisect/releases/download/v1.1.0/kv_bisect-1.1.0-py3-none-any.whl
+python -m pip install https://github.com/Zchu-arch/kv-bisect/releases/download/v1.2.0/kv_bisect-1.2.0-py3-none-any.whl
 kv-bisect demo
 ```
 
 The demo is local and deterministic. It needs no model, GPU or API key. To install from a source checkout, run `python -m pip install .` from the repository root.
 
+For a team regression suite, [run cases locally or in CI](docs/regression-suites.md). Existing Promptfoo projects can import the same full and reduced requests.
+
 ## Reproduce a wrong answer from a chat request
 
-Save the JSON body your application sent to an OpenAI-compatible Chat Completions endpoint as `request.json`. Use a non-streaming request with one text completion. For a custom prompt format, save the passage spans as a JSON array of strings in `passages.json`. Each span must appear exactly once, in the listed order, within the same message's text. Include the label or separator that should be removed with each passage. Use `--message-index` to select a message by its zero-based position if multiple messages match.
+Save the JSON body your application sent to an OpenAI-compatible Chat Completions endpoint as `request.json`. Use a request with one text completion. Both ordinary responses and SSE streams with a completed text answer are supported. For a custom prompt format, save the passage spans as a JSON array of strings in `passages.json`. Each span must appear exactly once, in the listed order, within the same message's text. Include the label or separator that should be removed with each passage. Use `--message-index` to select a message by its zero-based position if multiple messages match.
 
-To try the worked example, download [request.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/request.json) and [passages.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/passages.json) into one directory. The request specifies `Qwen/Qwen2.5-0.5B-Instruct`. Use an endpoint serving that model or use a captured request and known wrong answer from your own service.
+To try the worked example, download [request.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.2.0/examples/rag-chat/request.json) and [passages.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.2.0/examples/rag-chat/passages.json) into one directory. The request specifies `Qwen/Qwen2.5-0.5B-Instruct`. Use an endpoint serving that model or use a captured request and known wrong answer from your own service.
 
 ```sh
 kv-bisect rag-capture request.json --passages passages.json --wrong-answer "Seattle Seahawks" --base-url http://localhost:8000/v1 --out bug.json --reduced-out reduced.json
@@ -30,13 +32,13 @@ If your prompt already uses standalone `[Document N]` headers followed by a fina
 
 The first command sends candidate requests to the selected endpoint, keeping the surrounding prompt, other messages and request parameters intact. `reduced.json` is a Chat Completions request you can inspect or send directly. `bug.json` holds the full input for replay. Answer matching ignores case and leading or trailing whitespace. Punctuation and wording count. Different model weights, templates or decoding settings may change the original answer.
 
-Capture can exhaustively check small inputs when the budget permits. This four-passage example takes 18 calls: 16 subsets plus one fresh check each for the full and chosen reduced input. The default `--max-calls 128` permits exhaustive checks through six passages. Seven passages require 130 calls for exhaustive coverage with the default confirmation count. A budget-limited search can return partial coverage. An unstable or unreproduced failure does not produce a new bundle. Replay checks each of its two inputs twice by default.
+Use `--search first` to get one verified reproduction at lower cost. The default `--search coverage` also looks for alternative passage sets and checks single deletions of the full request. Capture can exhaustively check small inputs when the budget permits. This four-passage example takes 18 calls: 16 subsets plus one fresh check each for the full and chosen reduced input. The default `--max-calls 128` permits exhaustive checks through six passages. Seven passages require 130 calls for exhaustive coverage with the default confirmation count. A budget-limited search can return partial coverage. An unstable or unreproduced failure does not produce a new bundle. Replay checks each of its two inputs twice by default.
 
 ### Verify a prompt fix
 
 On a second SQuAD question about the year Nikola Tesla evaded the draft, the same Qwen model answered **1879** with all four passages. Passage 4 alone reproduced the wrong year. Changing only the system instruction made the model answer **1874** on the full request and **UNKNOWN** on the single passage, which lacked the supporting evidence. The revised instruction asks the model to check the actor and action against the same piece of evidence.
 
-To repeat this check, download the captured [case.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/tesla/case.json) and [fix.txt](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.1.0/examples/rag-chat/tesla/fix.txt) into the same directory and point replay at the same model:
+To repeat this check, download the captured [case.json](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.2.0/examples/rag-chat/tesla/case.json) and [fix.txt](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.2.0/examples/rag-chat/tesla/fix.txt) into the same directory and point replay at the same model:
 
 ```sh
 kv-bisect rag-replay case.json --base-url http://localhost:8000/v1 --system-prompt-file fix.txt --expect-answer "1874" --reduced-answer "UNKNOWN"

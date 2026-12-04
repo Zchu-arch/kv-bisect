@@ -1,59 +1,12 @@
 """CLI and dependency-free transport for native RAG request replay."""
 from __future__ import annotations
 
-import http.client
 import json
-import os
 from pathlib import Path
-import urllib.error
-import urllib.parse
-import urllib.request
 
+from .chat_http import chat_client
 from .rag import PassageRequest, capture_chat, replay_chat
 from .replay import _load, _staged_json
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-def _client(url, timeout):
-    parts = urllib.parse.urlsplit(url)
-    if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None
-            or parts.password is not None or parts.query or parts.fragment):
-        raise ValueError("Provide an HTTP(S) API base URL without credentials, query, or fragment.")
-    if not 0 < timeout <= 86400:
-        raise ValueError("--timeout must be in (0, 86400] seconds.")
-    endpoint = url.rstrip("/") + "/chat/completions"
-    opener = urllib.request.build_opener(_NoRedirect())
-    headers = {"Content-Type": "application/json"}
-    if key := os.environ.get("OPENAI_API_KEY"):
-        headers["Authorization"] = "Bearer " + key
-
-    def complete(body):
-        request = urllib.request.Request(endpoint, data=json.dumps(body, allow_nan=False).encode(),
-                                         headers=headers, method="POST")
-        try:
-            with opener.open(request, timeout=timeout) as response:
-                result = json.load(response)
-        except urllib.error.HTTPError as exc:
-            with exc:
-                raise ValueError(f"Chat endpoint returned HTTP {exc.code}. Check the API base, credentials and request.") from None
-        except http.client.HTTPException as exc:
-            raise ValueError(f"Chat endpoint connection failed: {exc}") from None
-        choices = result.get("choices") if isinstance(result, dict) else None
-        if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
-            raise ValueError("Chat endpoint must return one text completion.")
-        choice = choices[0]
-        msg = choice.get("message")
-        if (choice.get("finish_reason") != "stop" or not isinstance(msg, dict)
-                or msg.get("refusal") or msg.get("tool_calls") or msg.get("function_call")
-                or not isinstance(msg.get("content"), str) or not msg["content"].strip()):
-            raise ValueError("Chat endpoint did not return a finished text answer. Check output length and tool settings.")
-        return msg["content"]
-
-    return complete
 
 
 def _distinct_paths(inputs, outputs):
@@ -69,7 +22,7 @@ def _distinct_paths(inputs, outputs):
 
 
 def execute(args):
-    complete = _client(args.base_url, args.timeout)
+    complete = chat_client(args.base_url, args.timeout)
     original = _load(args.input)
     if args.command == "rag-replay":
         system_prompt = args.system_prompt_file.read_text(encoding="utf-8-sig") if args.system_prompt_file else None
@@ -83,7 +36,7 @@ def execute(args):
     if args.passages and not isinstance(passages, list):
         raise ValueError("--passages must name a JSON array of rendered strings.")
     bundle = capture_chat(original, passages, args.wrong_answer, complete, message_index=args.message_index,
-                          max_calls=args.max_calls, exact_limit=args.exact_limit, repeat=args.repeat)
+                          max_calls=args.max_calls, exact_limit=args.exact_limit, repeat=args.repeat, search=args.search)
     report = bundle["diagnosis"]
     ready = bundle["indices"] is not None and report["status"] != "unstable_reproduction"
     if ready:
@@ -115,6 +68,8 @@ def add_parsers(sub):
     capture.add_argument("--out", required=True, type=Path, help="Write a verified, replayable case.")
     capture.add_argument("--reduced-out", type=Path, help="Write the minimized Chat Completions request body.")
     capture.add_argument("--max-calls", type=int, default=128, help="Hard limit including fresh verification (default 128).")
+    capture.add_argument("--search", choices=("coverage", "first"), default="coverage",
+                         help="Inspect alternative causes and deletions, or stop after finding one verified reproduction.")
     capture.add_argument("--exact-limit", type=int, default=8, help="Largest passage count to consider for exhaustive diagnosis (default 8, also subject to budget).")
     capture.add_argument("--repeat", type=int, default=1, help="Fresh checks per full and selected request (default 1).")
     replay = sub.add_parser("rag-replay", help="Rerun a recorded wrong answer or verify expected answers after a change.")
