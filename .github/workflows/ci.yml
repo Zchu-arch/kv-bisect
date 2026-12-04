@@ -39,6 +39,24 @@ jobs:
           python -m pip install --no-deps --target "$RUNNER_TEMP/target-test" dist/*.tar.gz
           PYTHONPATH="$RUNNER_TEMP/target-test" python -m kv_bisect suite example "$RUNNER_TEMP/target-demo"
 
+  promptfoo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Replay an existing Promptfoo failure and verify the fix
+        run: |
+          python -m pip install ".[promptfoo]"
+          export KV_BISECT_PROMPTFOO_PROJECT="$RUNNER_TEMP/promptfoo-project"
+          mkdir -p "$KV_BISECT_PROMPTFOO_PROJECT"
+          npm install --prefix "$KV_BISECT_PROMPTFOO_PROJECT" --no-audit --no-fund promptfoo@0.127.0
+          python -m unittest discover -s tests -p test_promptfoo_integration.py -v
+
   hf:
     runs-on: ubuntu-latest
     strategy:

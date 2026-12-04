@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Reduce an existing Promptfoo test by its description or a failed row in an exported evaluation. Track the same assertion across passage deletions using the project's provider and grading code.
+- Preview the reduced test or append it beside the original in a YAML or JSON suite. Confirm both with fresh evaluations before saving, and detect conflicting or duplicate writes.
+- Include a runnable refund-policy example and a CI integration test that replays the original and reduced tests before and after the fix.
+
 ## 1.2.0
 
 - Capture one verified reproduction with `rag-capture --search first` or investigate alternative reproductions with the existing coverage search.

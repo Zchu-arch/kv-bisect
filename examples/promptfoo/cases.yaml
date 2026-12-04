@@ -1,0 +1,11 @@
+- description: Current refund window
+  vars:
+    question: How long do I have to return an order?
+    context: |-
+      Orders ship on weekdays.
+
+      Archived policy: returns within 14 days.
+
+      The service desk is open on Tuesday.
+
+      Current policy: returns within 30 days.

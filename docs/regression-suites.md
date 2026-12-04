@@ -52,7 +52,7 @@ Use unique case names. Paths resolve under the manifest's directory. Omit `syste
 On a runner that can reach the endpoint, add the following steps after checkout and Python setup. Set the repository variable `RAG_BASE_URL` and, for an authenticated server, the secret `RAG_API_KEY`. Run private-endpoint checks only on trusted changes.
 
 ```yaml
-- run: python -m pip install kv-bisect==1.2.0
+- run: python -m pip install kv-bisect==1.3.0
 - run: kv-bisect suite run regressions/suite.json --base-url "$RAG_BASE_URL" --max-calls 32 --junit results.xml --html results.html
   shell: bash
   env:

@@ -1,0 +1,10 @@
+description: Refund policy regression
+prompts:
+  - "Question: {{question}}\n\n{{context}}"
+providers:
+  - file://provider.cjs
+defaultTest:
+  assert:
+    - type: contains
+      value: "30 days"
+tests: file://cases.yaml
