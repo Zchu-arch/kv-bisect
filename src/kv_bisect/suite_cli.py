@@ -1,6 +1,6 @@
 """CLI entry points for regression suites and local exports."""
 import json
-from importlib import metadata
+from importlib import resources
 from pathlib import Path
 import shutil
 import tempfile
@@ -23,15 +23,12 @@ def _new_directory(destination, populate):
 
 
 def _example(destination):
-    directory = Path(__file__).resolve().parents[2] / "examples/rag-chat/tesla"
+    directory = resources.files("kv_bisect").joinpath("_example_data")
     if not directory.is_dir():
-        dist = metadata.distribution("kv-bisect")
-        entry = next((p for p in dist.files or () if p.as_posix().endswith("share/kv-bisect/tesla/suite.json")), None)
-        if entry is None:
-            raise ValueError("The installed distribution is missing the Tesla example.")
-        directory = Path(dist.locate_file(entry)).parent
+        # A source checkout keeps the same four public fixture files under examples.
+        directory = Path(__file__).resolve().parents[2] / "examples/rag-chat/tesla"
     for name in ("case.json", "fix.txt", "source.json", "suite.json"):
-        shutil.copyfile(directory / name, destination / name)
+        (destination / name).write_bytes(directory.joinpath(name).read_bytes())
 
 
 def _export(suite, destination):
