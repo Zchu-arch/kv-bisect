@@ -1,36 +1,21 @@
 # kv-bisect
 
-**Find a set of passages that reproduces a RAG answer. Remove any one passage from that set and the answer changes.** Give `kv-bisect localize` the chat request your application sent. With your local model, it reruns the reduced request and every single deletion from scratch. You get a **1-minimal** request you can replay after a fix, along with the answer observed after each deletion. If the model gives the same answer with no passages, it reports that too.
-
-**Find more than one way to reproduce a wrong answer.** Asked who lost to the Broncos, Qwen answered **Seattle Seahawks** even though passage 2 named the **Pittsburgh Steelers**. Either pair **1 + 4** or **1 + 3** reproduced the exact wrong answer. A developer investigating passage 4 can replay the second pair and see the same failure without it. [Try the four-passage case](examples/rag-chat/) or [explore the subsets in your browser](https://zchu-arch.github.io/kv-bisect/).
-
-**Reuse the part of a long prompt that stays the same.** The search tries right-hand deletions first so the model can reuse the unchanged left prefix. On one 32-passage SQuAD request, enabling KV reuse cut the prompt tokens computed during search by **54%**, from 498,819 to 229,940. Both runs reproduced the original answer with 18 passages and verified every single deletion. [Reproduce the measurement and compare search methods](examples/rag-chat/squad-32/).
-
-## Install
-
-Python 3.10 or later:
-
-```sh
-python -m pip install kv-bisect
-kv-bisect demo
-```
-
-The demo is local and deterministic. It needs no model, GPU or API key. To install from a source checkout, run `python -m pip install .` from the repository root.
-
-For a team regression suite, [run cases locally or in CI](docs/regression-suites.md). Existing Promptfoo projects can import the same full and reduced requests.
+kv-bisect finds a set of retrieved passages that reproduces your model's answer and verifies that removing any one of them changes it.
 
 ## Find the passages behind a local model's answer
 
-Try the bundled [four-passage request](https://raw.githubusercontent.com/Zchu-arch/kv-bisect/v1.5.0/examples/rag-chat/request.json). The first run downloads the Qwen checkpoint named in the request. To use local weights, add `--checkpoint /path/to/model`.
+Try the bundled example with Python 3.10 or later. The first run downloads the Qwen model.
 
 ```sh
 python -m pip install "kv-bisect[hf]"
-kv-bisect localize --example --max-witnesses 2 --out report.json --reduced-out reduced.json
+kv-bisect localize --example
 ```
 
-In our Qwen2.5-0.5B-Instruct run, the question was “Who lost to the Broncos in the divisional round?” The correct answer appears in passage 2. With passages **1 and 4** alone, the model repeated **Seattle Seahawks**. Dropping passage 1 from that pair produced **John Elway**. Dropping passage 4 also changed the answer. The report contains the actual outputs and the exact request you can send again.
+Asked who lost to the Broncos, Qwen answered **Seattle Seahawks**, even though passage 2 named the **Pittsburgh Steelers**. Passages **1 and 4** still produced the wrong answer on their own. Dropping passage 1 from that pair changed the answer to **John Elway**. Dropping passage 4 also changed it. [Explore the four passages in your browser](https://zchu-arch.github.io/kv-bisect/).
 
-For your own request, replace `--example` with `request.json`. By default the tool investigates whatever the full input generates. Add `--answer "Seattle Seahawks"` to require an exact match, including punctuation and whitespace. Match your deployment's checkpoint, chat template, precision and decoding settings. The command supports greedy text chat with one completion. It detects `[Document N]` blocks before a final `Question:` line. For a custom layout, pass `--passages spans.json` with the exact text spans to remove, including separators.
+Replace `--example` with your own `request.json`. Add `--reduced-out reduced.json` to save the request that reproduces the answer, or `--out report.json` for all the checks.
+
+For a known failure, add `--answer "Seattle Seahawks"` to require an exact match, including punctuation and whitespace. Use `--checkpoint /path/to/model` for local weights. Match your deployment's checkpoint, chat template, precision and decoding settings. The command supports greedy text chat with one completion. It detects `[Document N]` blocks before a final `Question:` line. For a custom layout, pass `--passages spans.json` with the exact text spans to remove, including separators.
 
 Search reuses unchanged prompt tokens when the decoder exposes a compatible KV cache. Final checks generate from scratch on the reduced request and its single deletions. If the empty context already gives the same answer, the report shows zero retained passages. Use `--max-witnesses 2` to search for an alternative. For up to six passages, the search can check every subset when needed. Larger inputs can have undiscovered alternatives. Reported passage positions start at one.
 
@@ -211,7 +196,20 @@ For a local Hugging Face causal language model, run `python -m pip install ".[hf
 
 ## Read the cache numbers
 
+The local model search reuses unchanged prefixes between passage deletions. On one 32-passage SQuAD request, this cut prompt tokens computed during search by 54%, from 498,819 to 229,940. [Request, measurements and reproduction steps](examples/rag-chat/squad-32/).
+
 The demo's prefix-reuse numbers estimate how many passage tokens a cache could reuse under its accounting model. Actual cache hits depend on the server. The `API-reported cache` line and JSON fields `server_cached_tokens` and `server_prompt_tokens` cover the current search, including its verification requests. The one-time full-context request used to initialize the oracle is excluded. The counters stay at zero when the server omits usage.
+
+## Install
+
+The base package includes a model-free demo.
+
+```sh
+python -m pip install kv-bisect
+kv-bisect demo
+```
+
+To install from a source checkout, run `python -m pip install .` from the repository root. For team regression suites, see the [CI guide](docs/regression-suites.md).
 
 ## Examples and license
 
