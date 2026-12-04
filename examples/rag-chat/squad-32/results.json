@@ -1,0 +1,1065 @@
+{
+  "kv_bisect": "1.5.0",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "torch": "2.14.1+cu126",
+  "transformers": "4.44.0",
+  "dtype": "float16",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "attention": {
+    "32_passages": "sdpa",
+    "4_passages": "eager"
+  },
+  "runs": {
+    "32_passages": [
+      {
+        "search": "right-first",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 229940,
+        "search_prompt_tokens_reused": 257039,
+        "generations": 21,
+        "scoring_forwards": 148,
+        "setup_seconds": 8.933938100002706,
+        "total_seconds": 59.62608570000157,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Broncos lost to the Pittsburgh Steelers in the divisional round."
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 11,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 12,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Pittsburgh Steelers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 15,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Pittsburgh Steelers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Broncos lost to the Seattle Seahawks in the divisional round."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 19,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 20,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 24,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 27,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 28,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "recompute",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": false,
+        "search_prompt_tokens_computed": 498819,
+        "search_prompt_tokens_reused": 0,
+        "generations": 21,
+        "scoring_forwards": 160,
+        "setup_seconds": 2.0794060999760404,
+        "total_seconds": 75.22398280003108,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Broncos lost to the Pittsburgh Steelers in the divisional round."
+              },
+              {
+                "removed_document": 11,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Panthers lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 15,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 19,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 20,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 27,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 28,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 29,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 30,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 31,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "linear",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 373856,
+        "search_prompt_tokens_reused": 142522,
+        "generations": 22,
+        "scoring_forwards": 139,
+        "setup_seconds": 1.9633236000081524,
+        "total_seconds": 70.11780530004762,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              12,
+              13,
+              14,
+              16,
+              17,
+              18,
+              19,
+              22,
+              23,
+              25,
+              26,
+              29
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Panthers lost to the Seattle Seahawks in the divisional round."
+              },
+              {
+                "removed_document": 2,
+                "matches": false,
+                "answer": "The San Francisco 49ers lost to the Denver Broncos in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 5,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 6,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 7,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round."
+              },
+              {
+                "removed_document": 8,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 12,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Panthers lost to the Seattle Seahawks in the divisional round."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 19,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 22,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 29,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "failmin",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 136759,
+        "search_prompt_tokens_reused": 26467,
+        "generations": 23,
+        "scoring_forwards": 54,
+        "setup_seconds": 2.0247438000515103,
+        "total_seconds": 55.7229406000115,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              2,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 2,
+                "matches": false,
+                "answer": "The Carolina Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Panthers lost to the Denver Broncos in the divisional round of the Super Bowl."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Arizona Cardinals lost to the Broncos in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 15,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Arizona Cardinals in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 21,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 22,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 24,
+                "matches": false,
+                "answer": "The Panthers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 27,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 28,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 29,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 30,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 31,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 32,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the San Diego Chargers in the divisional round of the 2015 NFL season."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "32_passages_reversed_order": [
+      {
+        "search": "recompute",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": false,
+        "search_prompt_tokens_computed": 498819,
+        "search_prompt_tokens_reused": 0,
+        "generations": 21,
+        "scoring_forwards": 160,
+        "setup_seconds": 4.3713878999697044,
+        "total_seconds": 53.557612400036305,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Broncos lost to the Pittsburgh Steelers in the divisional round."
+              },
+              {
+                "removed_document": 11,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Panthers lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 15,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 19,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 20,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 27,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 28,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 29,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 30,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 31,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 NFL season."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "right-first",
+        "criterion": "exact_text",
+        "prompt_tokens": 4613,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 229940,
+        "search_prompt_tokens_reused": 257039,
+        "generations": 21,
+        "scoring_forwards": 148,
+        "setup_seconds": 0.8074960000813007,
+        "total_seconds": 46.58970210002735,
+        "full": {
+          "matches": true,
+          "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season.",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "The Panthers lost to the Denver Broncos in the divisional round of the 2015 NFL season."
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "The Broncos lost to the Pittsburgh Steelers in the divisional round."
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 11,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 12,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 13,
+                "matches": false,
+                "answer": "The Pittsburgh Steelers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 14,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 15,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 16,
+                "matches": false,
+                "answer": "The Pittsburgh Steelers lost to the Broncos in the divisional round."
+              },
+              {
+                "removed_document": 17,
+                "matches": false,
+                "answer": "The Broncos lost to the Seattle Seahawks in the divisional round."
+              },
+              {
+                "removed_document": 18,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 19,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 20,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 23,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 24,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 25,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 26,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 27,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Pittsburgh Steelers in the divisional round of the 2015 Super Bowl."
+              },
+              {
+                "removed_document": 28,
+                "matches": false,
+                "answer": "The Denver Broncos lost to the Seattle Seahawks in the divisional round of the 2015 Super Bowl."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "4_passages": [
+      {
+        "search": "right-first",
+        "criterion": "exact_text",
+        "prompt_tokens": 404,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 956,
+        "search_prompt_tokens_reused": 1116,
+        "generations": 8,
+        "scoring_forwards": 8,
+        "setup_seconds": 1.0460331999929622,
+        "total_seconds": 8.183321699965745,
+        "full": {
+          "matches": true,
+          "answer": "Seattle Seahawks",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "Seattle Seahawks"
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "John Elway"
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Panthers lost to the Denver Broncos in the divisional round."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "recompute",
+        "criterion": "exact_text",
+        "prompt_tokens": 404,
+        "prefix_cache_available": false,
+        "search_prompt_tokens_computed": 2072,
+        "search_prompt_tokens_reused": 0,
+        "generations": 8,
+        "scoring_forwards": 8,
+        "setup_seconds": 0.29210419999435544,
+        "total_seconds": 7.342250000103377,
+        "full": {
+          "matches": true,
+          "answer": "Seattle Seahawks",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "Seattle Seahawks"
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "John Elway"
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Panthers lost to the Denver Broncos in the divisional round."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "linear",
+        "criterion": "exact_text",
+        "prompt_tokens": 404,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 568,
+        "search_prompt_tokens_reused": 693,
+        "generations": 8,
+        "scoring_forwards": 4,
+        "setup_seconds": 0.26202919997740537,
+        "total_seconds": 6.921250900020823,
+        "full": {
+          "matches": true,
+          "answer": "Seattle Seahawks",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "Seattle Seahawks"
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "John Elway"
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Panthers lost to the Denver Broncos in the divisional round."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "search": "failmin",
+        "criterion": "exact_text",
+        "prompt_tokens": 404,
+        "prefix_cache_available": true,
+        "search_prompt_tokens_computed": 756,
+        "search_prompt_tokens_reused": 958,
+        "generations": 8,
+        "scoring_forwards": 6,
+        "setup_seconds": 0.2536680999910459,
+        "total_seconds": 6.485747000086121,
+        "full": {
+          "matches": true,
+          "answer": "Seattle Seahawks",
+          "logprob": null
+        },
+        "empty": {
+          "matches": false,
+          "answer": "The Denver Broncos lost to the Kansas City Chiefs in the divisional round of the 2019 NFL playoffs."
+        },
+        "witnesses": [
+          {
+            "documents": [
+              1,
+              4
+            ],
+            "verification": {
+              "matches": true,
+              "answer": "Seattle Seahawks"
+            },
+            "single_deletions": [
+              {
+                "removed_document": 1,
+                "matches": false,
+                "answer": "John Elway"
+              },
+              {
+                "removed_document": 4,
+                "matches": false,
+                "answer": "The Panthers lost to the Denver Broncos in the divisional round."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

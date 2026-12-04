@@ -1,8 +1,10 @@
 # kv-bisect
 
-Find which retrieved passages make your model repeat an answer. Give `kv-bisect` the chat request your application actually sent. It keeps the passages in order, finds a set that reproduces the answer and tests what happens when each remaining passage is removed. Save the reduced request to debug a wrong answer or audit the evidence for a correct one.
+**Find a set of passages that reproduces a RAG answer. Remove any one passage from that set and the answer changes.** Give `kv-bisect localize` the chat request your application sent. With your local model, it reruns the reduced request and every single deletion from scratch. You get a **1-minimal** request you can replay after a fix, along with the answer observed after each deletion. If the model gives the same answer with no passages, it reports that too.
 
-In a [SQuAD](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen was asked who lost to the Broncos. The four passages included the correct answer, **Pittsburgh Steelers**, but the model said **Seattle Seahawks**. Testing all 16 subsets revealed two different pairs that could reproduce the wrong answer: original passages **1 and 3**, and **1 and 4**. [Download the case inputs](examples/rag-chat/) or [try the offline walkthrough in your browser](https://zchu-arch.github.io/kv-bisect/).
+**Find more than one way to reproduce a wrong answer.** Asked who lost to the Broncos, Qwen answered **Seattle Seahawks** even though passage 2 named the **Pittsburgh Steelers**. Either pair **1 + 4** or **1 + 3** reproduced the exact wrong answer. A developer investigating passage 4 can replay the second pair and see the same failure without it. [Try the four-passage case](examples/rag-chat/) or [explore the subsets in your browser](https://zchu-arch.github.io/kv-bisect/).
+
+**Reuse the part of a long prompt that stays the same.** The search tries right-hand deletions first so the model can reuse the unchanged left prefix. On one 32-passage SQuAD request, enabling KV reuse cut the prompt tokens computed during search by **54%**, from 498,819 to 229,940. Both runs reproduced the original answer with 18 passages and verified every single deletion. [Reproduce the measurement and compare search methods](examples/rag-chat/squad-32/).
 
 ## Install
 
@@ -23,7 +25,7 @@ Try the bundled [four-passage request](https://raw.githubusercontent.com/Zchu-ar
 
 ```sh
 python -m pip install "kv-bisect[hf]"
-kv-bisect localize --example --out report.json --reduced-out reduced.json
+kv-bisect localize --example --max-witnesses 2 --out report.json --reduced-out reduced.json
 ```
 
 In our Qwen2.5-0.5B-Instruct run, the question was “Who lost to the Broncos in the divisional round?” The correct answer appears in passage 2. With passages **1 and 4** alone, the model repeated **Seattle Seahawks**. Dropping passage 1 from that pair produced **John Elway**. Dropping passage 4 also changed the answer. The report contains the actual outputs and the exact request you can send again.
