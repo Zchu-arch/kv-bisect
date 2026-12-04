@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0rc1
+
+- Capture a failing JSON request by shrinking one ordered array while preserving its surrounding fields. Reuse the existing search and save a portable, data-only case.
+- Replay the original and reduced requests independently through a caller-supplied checker. Distinguish the target failure, healthy behavior, other outcomes, invalid inputs and checker faults.
+- Limit checker calls and runtime and report repeated observations for each input. The existing `run --cmd` remains a binary text check. When combined with `--contains` it searches merged output, including stderr; use the structured checker when runner errors must abort.
+
 ## 1.0.1
 
 - Verify the full input before searching when a custom oracle has no validated baseline.

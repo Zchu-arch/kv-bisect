@@ -32,6 +32,37 @@ In a public [SQuAD 1.1](https://rajpurkar.github.io/SQuAD-explorer/) example, Qw
 
 The search tries removing passages from the right first and runs your check on each candidate. Keeping the left side unchanged can let a model server reuse a cached prompt prefix. A final deletion pass checks whether any individual passage can still be removed.
 
+## Turn a failed request into a regression case
+
+The 1.1 release candidate adds `capture` and `replay`. Start with the JSON request your application actually evaluated and point to the ordered array you want to shrink. For a RAG request this might be the passages that reached the model. For a validator it might be the batch of records it processed. Everything outside that array keeps its JSON value. Retained elements keep their order, types, and any IDs already present. Array positions in the reduced request shift as usual.
+
+The [JSON equality example](examples/05_json_equality/) runs locally. From its directory:
+
+```sh
+kv-bisect capture request.json --at /data --out case.json -- python check.py
+kv-bisect replay case.json --expect reproduced -- python check.py
+kv-bisect replay case.json --expect healthy -- python check.py --fixed
+```
+
+Replay runs both the original batch and the reduced input through the updated validator. This catches changes that fix only the small example.
+
+**Write a checker.** The command after `--` receives one JSON request on standard input and returns one word on standard output with process exit code 0. Write diagnostics to standard error. Each invocation starts a new process. For an expensive model, have the checker call your already-running service.
+
+| Verdict | Meaning |
+| --- | --- |
+| `reproduced` | This specific failure occurred. |
+| `healthy` | The application satisfied the expected behavior for this input. |
+| `other` | A different or unexpected result occurred. |
+| `invalid` | Deleting records made this input inapplicable to the check. |
+
+Only `reproduced` keeps a candidate during search. Nonzero checker exits, timeouts and malformed output stop the command with exit code 2. For `replay`, exit 0 means **both** inputs met the expectation on every attempt. Exit 1 means a verdict differed. The JSON output reports observations separately for the original and reduced requests. Define what healthy means per input: after a RAG fix, the full request might need the correct answer while a reduced request missing the evidence should abstain.
+
+**Capture and share.** The bundle holds the original request, the array's JSON Pointer, the retained zero-based positions, and check counts. It contains no checker command. Give a colleague the bundle and the trusted checker, application version and environment details needed to reproduce the run. A bundle contains the **full** request even when only two records remain; use shareable data or redact and recapture before sending it.
+
+Use an empty pointer for a top-level array; `/a~1b` selects the key `a/b`. Group records that must travel together before capture, e.g. a tool call and its result. If IDs are positional in the application, make them explicit in records before capture. The tool preserves JSON values, not original wire bytes. Starting from logs requires identifying the records actually consumed.
+
+Capture and replay each make two fresh checks per final input by default. Change `--repeat` for more observations, `--timeout` for the per-call limit, and `capture --max-calls` for the total call budget (default 256). Capture aborts if fresh final checks disagree with the search. Repeated agreement is observational evidence. Invalid subsets, nondeterminism and differences in the application environment limit what the reduced case can establish.
+
 ## Use your own check
 
 ```python
