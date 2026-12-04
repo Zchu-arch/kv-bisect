@@ -30,6 +30,7 @@
     .hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
     .sub { margin: 0; color: var(--muted); font-size: 15px; max-width: 680px; }
+    a { color: var(--accent); }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       background: var(--card);
@@ -99,6 +100,7 @@
     <section class="panel"><h2 id="try"></h2>
       <pre class="code-box">python -m pip install .
 kv-bisect demo</pre>
+      <p><a id="chat-guide" href="https://github.com/Zchu-arch/kv-bisect#reproduce-a-wrong-answer-from-a-chat-request"></a></p>
     </section>
   </main>
   <script>
@@ -265,7 +267,7 @@ kv-bisect demo</pre>
 };
     const copy = {
       en: {
-        title: 'kv-bisect · Which passages reproduce the answer?',
+        title: 'kv-bisect · Which passages reproduce the answer?', 'chat-guide': 'Debug a Chat Completions request',
         intro: 'Replay every recorded probe from two deterministic examples in version 1.0.0. Both full inputs satisfy their checks.',
         notice: 'Charter and retraction', clues: 'Two required clues', prev: 'Previous', next: 'Next', try: 'Try the CLI from the repository root',
         rule: {notice: 'The check reproduces “Linz” when the charter is present and the temporary notice is either absent or retracted.',
@@ -278,7 +280,7 @@ kv-bisect demo</pre>
         tokens: (a,b) => `Prefix-cache estimate for this probe, assuming 128 tokens per passage and a warm full prefix. Reusable: ${a}. New prefill: ${b}.`
       },
       zh: {
-        title: 'kv-bisect · 哪些文档能复现这个答案？',
+        title: 'kv-bisect · 哪些文档能复现这个答案？', 'chat-guide': '用自己的 Chat Completions 请求排查错答',
         intro: '回放 1.0.0 在两个确定性示例中记录的每一次检查。两个示例的完整输入都能复现目标行为。',
         notice: '章程与撤回通知', clues: '两条必要线索', prev: '上一步', next: '下一步', try: '在仓库根目录试跑命令行演示',
         rule: {notice: '目标是复现答案“Linz”。需要保留章程，同时满足以下条件之一：临时通知未出现，或通知已被撤回。',
@@ -296,7 +298,7 @@ kv-bisect demo</pre>
     function render() {
       const t = copy[lang], trace = traces[scenario], p = trace.probes[step];
       document.documentElement.lang = lang;
-      for (const id of ['title','intro','notice','clues','prev','next','try']) el(id).textContent = t[id];
+      for (const id of ['title','intro','notice','clues','prev','next','try','chat-guide']) el(id).textContent = t[id];
       for (const id of ['en','zh','notice','clues']) {
         const active = id === lang || id === scenario;
         el(id).classList.toggle('active', active);

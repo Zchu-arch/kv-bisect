@@ -1,0 +1,1 @@
+Answer only if all parts of the question are supported by the same piece of evidence. Check the actor and the action. If the evidence is insufficient, answer UNKNOWN. Never infer an unstated answer. Give just the answer.

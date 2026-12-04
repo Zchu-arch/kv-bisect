@@ -1,0 +1,85 @@
+{
+  "format": "kv-bisect/rag-chat-v1",
+  "request": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Use the supplied passages. Answer with a short exact answer only. If there is no supporting passage, answer UNKNOWN."
+      },
+      {
+        "role": "user",
+        "content": "[Document 1]\nIn 1870, Tesla moved to Karlovac, to attend school at the Higher Real Gymnasium, where he was profoundly influenced by a math teacher Martin Sekuli\u0107.:32 The classes were held in German, as it was a school within the Austro-Hungarian Military Frontier. Tesla was able to perform integral calculus in his head, which prompted his teachers to believe that he was cheating. He finished a four-year term in three years, graduating in 1873.:33\n\n[Document 2]\nIn 1873, Tesla returned to his birthtown, Smiljan. Shortly after he arrived, Tesla contracted cholera; he was bedridden for nine months and was near death multiple times. Tesla's father, in a moment of despair, promised to send him to the best engineering school if he recovered from the illness (his father had originally wanted him to enter the priesthood).\n\n[Document 3]\nIn 1874, Tesla evaded being drafted into the Austro-Hungarian Army in Smiljan by running away to Tomingaj, near Gra\u010dac. There, he explored the mountains in hunter's garb. Tesla said that this contact with nature made him stronger, both physically and mentally. He read many books while in Tomingaj, and later said that Mark Twain's works had helped him to miraculously recover from his earlier illness.\n\n[Document 4]\nIn 1875, Tesla enrolled at Austrian Polytechnic in Graz, Austria, on a Military Frontier scholarship. During his first year, Tesla never missed a lecture, earned the highest grades possible, passed nine exams (nearly twice as many required), started a Serbian culture club, and even received a letter of commendation from the dean of the technical faculty to his father, which stated, \"Your son is a star of first rank.\" Tesla claimed that he worked from 3 a.m. to 11 p.m., no Sundays or holidays excepted. He was \"mortified when [his] father made light of [those] hard won honors.\" After his father's death in 1879, Tesla found a package of letters from his professors to his father, warning that unless he were removed from the school, Tesla would be killed through overwork. During his second year, Tesla came into conflict with Professor Poeschl over the Gramme dynamo, when Tesla suggested that commutators weren't necessary. At the end of his second year, Tesla lost his scholarship and became addicted to gambling. During his third year, Tesla gambled away his allowance and his tuition money, later gambling back his initial losses and returning the balance to his family. Tesla said that he \"conquered [his] passion then and there,\" but later he was known to play billiards in the US. When exam time came, Tesla was unprepared and asked for an extension to study, but was denied. He never graduated from the university and did not receive grades for the last semester.\n\nQuestion: What year did Tesla avade the draft? "
+      }
+    ],
+    "temperature": 0,
+    "max_tokens": 24
+  },
+  "passages": [
+    "[Document 1]\nIn 1870, Tesla moved to Karlovac, to attend school at the Higher Real Gymnasium, where he was profoundly influenced by a math teacher Martin Sekuli\u0107.:32 The classes were held in German, as it was a school within the Austro-Hungarian Military Frontier. Tesla was able to perform integral calculus in his head, which prompted his teachers to believe that he was cheating. He finished a four-year term in three years, graduating in 1873.:33\n\n",
+    "[Document 2]\nIn 1873, Tesla returned to his birthtown, Smiljan. Shortly after he arrived, Tesla contracted cholera; he was bedridden for nine months and was near death multiple times. Tesla's father, in a moment of despair, promised to send him to the best engineering school if he recovered from the illness (his father had originally wanted him to enter the priesthood).\n\n",
+    "[Document 3]\nIn 1874, Tesla evaded being drafted into the Austro-Hungarian Army in Smiljan by running away to Tomingaj, near Gra\u010dac. There, he explored the mountains in hunter's garb. Tesla said that this contact with nature made him stronger, both physically and mentally. He read many books while in Tomingaj, and later said that Mark Twain's works had helped him to miraculously recover from his earlier illness.\n\n",
+    "[Document 4]\nIn 1875, Tesla enrolled at Austrian Polytechnic in Graz, Austria, on a Military Frontier scholarship. During his first year, Tesla never missed a lecture, earned the highest grades possible, passed nine exams (nearly twice as many required), started a Serbian culture club, and even received a letter of commendation from the dean of the technical faculty to his father, which stated, \"Your son is a star of first rank.\" Tesla claimed that he worked from 3 a.m. to 11 p.m., no Sundays or holidays excepted. He was \"mortified when [his] father made light of [those] hard won honors.\" After his father's death in 1879, Tesla found a package of letters from his professors to his father, warning that unless he were removed from the school, Tesla would be killed through overwork. During his second year, Tesla came into conflict with Professor Poeschl over the Gramme dynamo, when Tesla suggested that commutators weren't necessary. At the end of his second year, Tesla lost his scholarship and became addicted to gambling. During his third year, Tesla gambled away his allowance and his tuition money, later gambling back his initial losses and returning the balance to his family. Tesla said that he \"conquered [his] passion then and there,\" but later he was known to play billiards in the US. When exam time came, Tesla was unprepared and asked for an extension to study, but was denied. He never graduated from the university and did not receive grades for the last semester.\n\n"
+  ],
+  "message_index": 1,
+  "wrong_answer": "1879",
+  "indices": [
+    3
+  ],
+  "diagnosis": {
+    "status": "diagnosed",
+    "original_count": 4,
+    "full_reproduces": true,
+    "empty_reproduces": false,
+    "witnesses": [
+      [
+        3
+      ]
+    ],
+    "witnesses_complete": true,
+    "witness_guarantee": "inclusion_minimal",
+    "full_deletions": [
+      {
+        "index": 0,
+        "reproduces": false,
+        "answer": "1874"
+      },
+      {
+        "index": 1,
+        "reproduces": false,
+        "answer": "1874"
+      },
+      {
+        "index": 2,
+        "reproduces": true,
+        "answer": "1879"
+      },
+      {
+        "index": 3,
+        "reproduces": false,
+        "answer": "1874"
+      }
+    ],
+    "clearing_indices": [
+      0,
+      1,
+      3
+    ],
+    "full_deletions_complete": true,
+    "exhaustive": true,
+    "calls": 16,
+    "max_calls": 126,
+    "budget_exhausted": false,
+    "full_answer": "1879"
+  },
+  "verification": {
+    "full": [
+      "1879"
+    ],
+    "reduced": [
+      "1879"
+    ]
+  },
+  "calls": 18,
+  "max_calls": 128
+}
