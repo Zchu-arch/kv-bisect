@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kv-bisect"
-version = "1.1.0"
+version = "1.2.0"
 description = "Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure."
 readme = "README.md"
 license = {text = "MIT"}
@@ -38,6 +38,8 @@ dependencies = []
 [project.urls]
 Repository = "https://github.com/Zchu-arch/kv-bisect"
 Issues = "https://github.com/Zchu-arch/kv-bisect/issues"
+Documentation = "https://github.com/Zchu-arch/kv-bisect#readme"
+Changelog = "https://github.com/Zchu-arch/kv-bisect/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 hf = [
@@ -60,3 +62,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 kv_bisect = ["py.typed"]
+
+[tool.setuptools.data-files]
+"share/kv-bisect/tesla" = ["examples/rag-chat/tesla/case.json", "examples/rag-chat/tesla/fix.txt", "examples/rag-chat/tesla/source.json", "examples/rag-chat/tesla/suite.json"]

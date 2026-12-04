@@ -10,6 +10,8 @@ def diagnose(
     observe: Callable[[tuple[int, ...]], bool],
     max_calls: int = 128,
     exact_limit: int = 8,
+    *,
+    search: str = "coverage",
 ) -> dict:
     """Observe the original failure signature at most once per ordered subset.
 
@@ -23,6 +25,8 @@ def diagnose(
     ):
         if type(value) is not int or value < minimum:
             raise ValueError(f"{name} must be an integer >= {minimum}.")
+    if search not in ("coverage", "first"):
+        raise ValueError("search must be 'coverage' or 'first'.")
     full = tuple(range(count))
     observed: dict[tuple[int, ...], bool] = {}
 
@@ -40,7 +44,13 @@ def diagnose(
     empty_reproduces = probe(())
     exact_fits = count <= exact_limit and count < max_calls.bit_length()
     if full_reproduces:
-        if exact_fits:
+        if search == "first":
+            if empty_reproduces is False:
+                if count <= 8:
+                    _reduce_one_at_a_time(full, probe)
+                else:
+                    _reduce_blocks(full, probe)
+        elif exact_fits:
             for size in range(1, count):
                 for subset in combinations(full, size):
                     probe(subset)
@@ -87,7 +97,7 @@ def diagnose(
                 full_deletions.append({"index": full_sum - sum(subset), "reproduces": reproduced})
         full_deletions.sort(key=lambda row: row["index"])
     deletions_complete = len(full_deletions) == count
-    incomplete = bool(full_reproduces and (not witnesses or not deletions_complete))
+    incomplete = bool(full_reproduces and (not witnesses or (search == "coverage" and not deletions_complete)))
     if not full_reproduces:
         status = "full_not_reproduced"
     elif empty_reproduces:
@@ -97,6 +107,7 @@ def diagnose(
     else:
         status = "diagnosed"
     return {
+        "search": search,
         "status": status,
         "original_count": count,
         "full_reproduces": full_reproduces,
@@ -112,6 +123,20 @@ def diagnose(
         "max_calls": max_calls,
         "budget_exhausted": incomplete and len(observed) == max_calls,
     }
+
+
+def _reduce_one_at_a_time(current, probe):
+    while current:
+        for i in range(len(current)):
+            trial = current[:i] + current[i + 1:]
+            verdict = probe(trial)
+            if verdict is None:
+                return
+            if verdict:
+                current = trial
+                break
+        else:
+            return
 
 
 def _reduce_blocks(full, probe):

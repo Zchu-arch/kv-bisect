@@ -44,8 +44,8 @@ class PassageRequest:
             raise ValueError("Supply a Chat Completions request body with a model and messages.")
         if any(k.casefold() in {"headers", "api_key", "authorization", "base_url"} for k in request):
             raise ValueError("Supply only the chat request body. Configure authentication and the endpoint separately.")
-        if request.get("stream", False) or request.get("n", 1) != 1:
-            raise ValueError("Supply a non-streaming request with one completion (n=1).")
+        if type(request.get("stream", False)) is not bool or request.get("n", 1) != 1:
+            raise ValueError("Supply one completion (n=1) with a boolean stream option.")
         messages = request.get("messages")
         if not isinstance(messages, list) or not messages or any(not isinstance(m, dict) for m in messages):
             raise ValueError("Expected a nonempty messages array.")
@@ -98,7 +98,7 @@ class PassageRequest:
 
 
 def capture_chat(request: dict, passages: Sequence[str] | None, wrong_answer: str, complete: Completion,
-                 *, message_index=None, max_calls=128, exact_limit=8, repeat=1) -> dict:
+                 *, message_index=None, max_calls=128, exact_limit=8, repeat=1, search="coverage") -> dict:
     """Return a data-only diagnosis. Calls include fresh checks of the full and selected inputs."""
     target = _answer(wrong_answer)
     if type(repeat) is not int or repeat < 1 or type(max_calls) is not int or max_calls <= 2 * repeat:
@@ -114,7 +114,7 @@ def capture_chat(request: dict, passages: Sequence[str] | None, wrong_answer: st
         observed[tuple(indices)] = reply
         return matches
 
-    report = diagnose(size, probe, max_calls=max_calls - 2 * repeat, exact_limit=exact_limit)
+    report = diagnose(size, probe, max_calls=max_calls - 2 * repeat, exact_limit=exact_limit, search=search)
     for deletion in report["full_deletions"]:
         row = full[:deletion["index"]] + full[deletion["index"] + 1:]
         deletion["answer"] = observed[row]
@@ -132,13 +132,9 @@ def capture_chat(request: dict, passages: Sequence[str] | None, wrong_answer: st
             "calls": report["calls"] + sum(map(len, verification.values())), "max_calls": max_calls}
 
 
-def replay_chat(bundle: dict, complete: Completion, *, expect_answer=None, reduced_answer=None,
-                model=None, system_prompt=None, repeat=2) -> dict:
-    """Check original and minimized requests separately, optionally against an updated model."""
+def _replay_inputs(bundle, expect_answer=None, reduced_answer=None, model=None, system_prompt=None):
     if not isinstance(bundle, dict) or bundle.get("format") != FORMAT:
         raise ValueError("Expected a kv-bisect/rag-chat-v1 bundle.")
-    if type(repeat) is not int or repeat < 1:
-        raise ValueError("--repeat must be positive.")
     if model is not None and (not isinstance(model, str) or not model.strip()):
         raise ValueError("Provide a nonempty model ID.")
     if not isinstance(bundle.get("passages"), list) or type(bundle.get("message_index")) is not int:
@@ -155,15 +151,31 @@ def replay_chat(bundle: dict, complete: Completion, *, expect_answer=None, reduc
     _index_list(indices, len(template.passages))
     full_expected = bundle.get("wrong_answer") if expect_answer is None else expect_answer
     reduced_expected = full_expected if reduced_answer is None else reduced_answer
-    expected = {"full": _answer(full_expected), "reduced": _answer(reduced_expected)}
-    actual = {}
+    expected = {"full": full_expected, "reduced": reduced_expected}
+    for answer in expected.values():
+        _answer(answer)
+    bodies = {}
     for label, keep in (("full", range(len(template.passages))), ("reduced", indices)):
         body = template.candidate(keep)
         if model is not None:
             body["model"] = model
         if system_index is not None:
             body["messages"][system_index] = {**body["messages"][system_index], "content": system_prompt}
-        actual[label] = [complete(body) for _ in range(repeat)]
-    matched = all(_answer(answer) == expected[label] for label in actual for answer in actual[label])
-    return {"matched": matched, "expected": {"full": full_expected, "reduced": reduced_expected},
+        bodies[label] = body
+    return expected, bodies
+
+
+def _check_replay(expected, bodies, complete, repeat):
+    if type(repeat) is not int or repeat < 1:
+        raise ValueError("--repeat must be positive.")
+    actual = {label: [complete(body) for _ in range(repeat)] for label, body in bodies.items()}
+    matched = all(_answer(answer) == _answer(expected[label]) for label in actual for answer in actual[label])
+    return {"matched": matched, "expected": expected,
             "observed": actual, "calls": 2 * repeat}
+
+
+def replay_chat(bundle: dict, complete: Completion, *, expect_answer=None, reduced_answer=None,
+                model=None, system_prompt=None, repeat=2) -> dict:
+    """Check original and minimized requests separately, optionally against an updated model."""
+    expected, bodies = _replay_inputs(bundle, expect_answer, reduced_answer, model, system_prompt)
+    return _check_replay(expected, bodies, complete, repeat)

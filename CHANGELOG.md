@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Capture one verified reproduction with `rag-capture --search first` or investigate alternative reproductions with the existing coverage search.
+- Replay logged Chat Completions requests that use streaming. A complete text answer requires a stop reason and the final SSE marker.
+- Create, validate and run a suite of saved cases. Set an API-call ceiling before running and export JSON, JUnit XML and standalone HTML results.
+- Run the same full and reduced requests in Promptfoo using a generated provider and assertions.
+
 ## 1.1.0
 
 - Reproduce a wrong answer on an OpenAI-compatible Chat Completions service from the original request and a list of passage spans. Export the reduced request and a replay bundle.

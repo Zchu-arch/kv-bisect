@@ -1,0 +1,7 @@
+{
+  "format": "kv-bisect/suite-v1",
+  "cases": [
+    {"name": "Tesla / original prompt reproduces the reported year", "bundle": "case.json", "expect_answer": "1879"},
+    {"name": "Tesla / revised prompt answers or abstains", "bundle": "case.json", "system_prompt_file": "fix.txt", "expect_answer": "1874", "reduced_answer": "UNKNOWN"}
+  ]
+}

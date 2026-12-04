@@ -1,0 +1,43 @@
+name: Publish a GitHub release to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable GitHub tag (e.g. v1.2.0)
+        type: string
+        required: true
+permissions: {}
+jobs:
+  download:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the published distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist --pattern "kv_bisect-${TAG#v}-py3-none-any.whl" --pattern "kv_bisect-${TAG#v}.tar.gz"
+          test -f "dist/kv_bisect-${TAG#v}-py3-none-any.whl"
+          test -f "dist/kv_bisect-${TAG#v}.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+  publish:
+    needs: download
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
