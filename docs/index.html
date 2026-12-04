@@ -98,7 +98,7 @@
       <p id="tokens" class="sub"></p>
     </section>
     <section class="panel"><h2 id="try"></h2>
-      <pre class="code-box">python -m pip install .
+      <pre class="code-box">python -m pip install kv-bisect
 kv-bisect demo</pre>
       <p><a id="chat-guide" href="https://github.com/Zchu-arch/kv-bisect#reproduce-a-wrong-answer-from-a-chat-request"></a></p>
     </section>
@@ -269,7 +269,7 @@ kv-bisect demo</pre>
       en: {
         title: 'kv-bisect · Which passages reproduce the answer?', 'chat-guide': 'Debug a Chat Completions request',
         intro: 'Replay every recorded probe from two deterministic examples in version 1.0.0. Both full inputs satisfy their checks.',
-        notice: 'Charter and retraction', clues: 'Two required clues', prev: 'Previous', next: 'Next', try: 'Try the CLI from the repository root',
+        notice: 'Charter and retraction', clues: 'Two required clues', prev: 'Previous', next: 'Next', try: 'Try the command-line demo',
         rule: {notice: 'The check reproduces “Linz” when the charter is present and the temporary notice is either absent or retracted.',
                clues: 'The check passes when both the Aurora clue and the Zurich clue are present.'},
         names: {notice: ['Charter naming Linz', 'Temporary notice naming Graz', 'Lunch menu', 'Retraction of the notice'],
@@ -282,7 +282,7 @@ kv-bisect demo</pre>
       zh: {
         title: 'kv-bisect · 哪些文档能复现这个答案？', 'chat-guide': '用自己的 Chat Completions 请求排查错答',
         intro: '回放 1.0.0 在两个确定性示例中记录的每一次检查。两个示例的完整输入都能复现目标行为。',
-        notice: '章程与撤回通知', clues: '两条必要线索', prev: '上一步', next: '下一步', try: '在仓库根目录试跑命令行演示',
+        notice: '章程与撤回通知', clues: '两条必要线索', prev: '上一步', next: '下一步', try: '运行命令行演示',
         rule: {notice: '目标是复现答案“Linz”。需要保留章程，同时满足以下条件之一：临时通知未出现，或通知已被撤回。',
                clues: '目标是同时保留 Aurora 和 Zurich 两条线索。'},
         names: {notice: ['指定 Linz 的章程', '指定 Graz 的临时通知', '午餐菜单', '撤回临时通知的声明'],

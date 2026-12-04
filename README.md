@@ -9,7 +9,7 @@ In a [SQuAD](https://rajpurkar.github.io/SQuAD-explorer/) example, Qwen was aske
 Python 3.10 or later:
 
 ```sh
-python -m pip install https://github.com/Zchu-arch/kv-bisect/releases/download/v1.2.0/kv_bisect-1.2.0-py3-none-any.whl
+python -m pip install kv-bisect
 kv-bisect demo
 ```
 
