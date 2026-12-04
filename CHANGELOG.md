@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Find the passages behind an answer directly from a captured chat request and a local Hugging Face model with `kv-bisect localize`. The same operation is available in Python with an already-loaded model and tokenizer.
+- Reuse the original prompt's KV prefix during search. Verify the reduced request and its single deletions with fresh generation and show their answers. Save the reduced request for downstream replay.
+- Search for alternate passage sets, check a log-probability tolerance, and compare timings with prefix reuse disabled or with iterative single deletion.
+
 ## 1.4.0
 
 - Reproduce the exact text of a wrong answer from a failed Promptfoo result with `--match output`. Written regressions retain the original assertions and add a literal check for the observed answer.

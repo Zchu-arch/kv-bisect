@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kv-bisect"
-version = "1.4.0"
+version = "1.5.0"
 description = "Debug RAG failures by finding a smaller set of retrieved passages that still reproduces the failure."
 readme = "README.md"
 license = {text = "MIT"}
@@ -59,9 +59,11 @@ dev = [
 kv-bisect = "kv_bisect.cli:main"
 
 [tool.setuptools]
-packages = ["kv_bisect", "kv_bisect._example_data"]
-package-dir = {"" = "src", "kv_bisect._example_data" = "examples/rag-chat/tesla"}
+packages = ["kv_bisect", "kv_bisect._example_data", "kv_bisect._rag_example"]
+package-dir = {"" = "src", "kv_bisect._example_data" = "examples/rag-chat/tesla", "kv_bisect._rag_example" = "examples/rag-chat"}
+include-package-data = false
 
 [tool.setuptools.package-data]
 kv_bisect = ["py.typed", "promptfoo_worker.cjs"]
 "kv_bisect._example_data" = ["case.json", "fix.txt", "source.json", "suite.json"]
+"kv_bisect._rag_example" = ["request.json", "source.json"]

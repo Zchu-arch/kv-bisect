@@ -49,6 +49,19 @@ def _has_full_document_tape(cache, token_count: int) -> bool:
     )
 
 
+def _target_scores(window, target_ids):
+    """Score consecutive target tokens using the logits at their preceding positions."""
+    import torch
+
+    window = window.float()
+    target = torch.tensor(target_ids, device=window.device)
+    scores = torch.log_softmax(window, dim=-1).gather(1, target[:, None])
+    greedy = torch.equal(window.argmax(dim=-1), target)
+    top = window.topk(min(2, window.shape[-1]), dim=-1).values
+    margin = (top[:, 0] - top[:, -1]).min().item() if top.shape[-1] > 1 else 999.0
+    return greedy, scores.sum().item(), margin
+
+
 class HuggingFaceKVOracle(BaseOracle):
     """Zero-copy prefix-sliced CausalLM oracle using single-pass teacher-forced verification.
 
@@ -240,15 +253,8 @@ class HuggingFaceKVOracle(BaseOracle):
                 logits = self.model(input_ids=inp, use_cache=False).logits[0]
                 pred_start = len(raw_ids) - t_len - 1
 
-            window = logits[pred_start : pred_start + t_len].float()
-            log_probs = torch.log_softmax(window, dim=-1)
-            target_t = torch.tensor(self.target_ids, dtype=torch.long, device=self.device)
-            total_ll = float(log_probs[torch.arange(t_len, device=self.device), target_t].sum().item())
-            preds = torch.argmax(window, dim=-1)
-            greedy_match = bool(torch.equal(preds, target_t))
-            top2 = torch.topk(window, k=min(2, window.shape[-1]), dim=-1).values
-            min_margin = float((top2[:, 0] - top2[:, -1]).min().item()) if top2.shape[-1] >= 2 else 999.0
-        return greedy_match, total_ll, min_margin
+            window = logits[pred_start : pred_start + t_len]
+            return _target_scores(window, self.target_ids)
 
     def _decide(self, greedy_ok: bool, total_ll: float) -> bool:
         if self.mode == "exact_greedy":

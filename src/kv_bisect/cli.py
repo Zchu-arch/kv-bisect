@@ -12,7 +12,7 @@ import tempfile
 from typing import List
 
 from .algorithms import bisect, ddmin, fifo_jointcore, full_loo, iterative_loo
-from . import __version__, promptfoo_cli, rag_cli, replay, suite_cli
+from . import __version__, local_cli, promptfoo_cli, rag_cli, replay, suite_cli
 from .oracle import FunctionOracle, OpenAICompatibleOracle
 from .types import ProbeStep
 
@@ -198,6 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_parsers(sub)
     rag_cli.add_parsers(sub)
     suite_cli.add_parsers(sub)
+    local_cli.add_parser(sub)
     promptfoo_cli.add_parser(sub)
 
     p_run = sub.add_parser("run", help="Bisect a JSON chunk file to a certified 1-minimal subset.")
@@ -226,8 +227,10 @@ def main(argv: List[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "demo":
         return _cmd_demo()
-    if args.command in ("run", "capture", "replay", "rag-capture", "rag-replay", "suite", "promptfoo-reduce"):
+    if args.command in ("run", "capture", "replay", "rag-capture", "rag-replay", "suite", "promptfoo-reduce", "localize"):
         try:
+            if args.command == "localize":
+                return local_cli.execute(args)
             if args.command == "promptfoo-reduce":
                 return promptfoo_cli.execute(args)
             if args.command == "suite":

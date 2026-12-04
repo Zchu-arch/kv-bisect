@@ -76,4 +76,4 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install ".[hf]" "transformers${{ matrix.transformers }}"
       - name: Test cached and full forward passes
-        run: python -m unittest discover -s tests -p test_hf_cache.py -v
+        run: python -m unittest discover -s tests -p 'test_hf*.py' -v

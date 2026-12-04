@@ -13,6 +13,7 @@ from .algorithms import (
     seal_standalone,
 )
 from .hf import HuggingFaceKVOracle
+from .local_chat import localize
 from .oracle import (
     BaseOracle,
     FunctionOracle,
@@ -31,7 +32,7 @@ from .types import (
     format_indexed_chunks,
 )
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 __all__ = [
     "__version__",
@@ -47,6 +48,7 @@ __all__ = [
     "TruthTableOracle",
     "OpenAICompatibleOracle",
     "HuggingFaceKVOracle",
+    "localize",
     "bisect",
     "enumerate_witnesses",
     "polish_right_to_left",
